@@ -28,8 +28,12 @@ void RecentCommandsPanel::refresh() {
         item->setData(Qt::UserRole, QString::fromStdString(it->id));
     }
     if (history.empty()) {
-        auto* placeholder = new QListWidgetItem(tr("No commands run yet."), listWidget_);
+        const auto cmdCount = commands_->all().size();
+        auto* placeholder = new QListWidgetItem(
+            tr("%1 registered commands ready for execution (Press Ctrl+Shift+P to launch)").arg(cmdCount),
+            listWidget_);
         placeholder->setFlags(Qt::NoItemFlags);
+        placeholder->setForeground(QColor("#7DD3FC"));
     }
 }
 

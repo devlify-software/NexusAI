@@ -6,17 +6,13 @@ QT_BEGIN_NAMESPACE
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QMouseEvent;
 QT_END_NAMESPACE
 
 namespace nexus::ui::shell {
 
-/// Top application bar: brand/title, a search field that opens the command
-/// palette, and settings/notifications buttons.
-///
-/// Custom window controls (minimize/maximize/close) are intentionally *not*
-/// implemented here — that requires a frameless window with platform-
-/// specific hit-testing for resize/drag, which is out of scope for this
-/// slice. The native OS title bar is used instead.
+/// A slim, modern IDE-style custom title bar (~34px height) with brand title,
+/// centered command search bar, quick action icons, and frameless window controls.
 class HeaderBar final : public QFrame {
     Q_OBJECT
 
@@ -31,12 +27,21 @@ signals:
     void notificationsRequested();
     void profileRequested();
 
+protected:
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
+
 private:
+    QLabel* logoIcon_ = nullptr;
     QLabel* titleLabel_ = nullptr;
     QLineEdit* searchField_ = nullptr;
     QPushButton* notificationsButton_ = nullptr;
     QPushButton* settingsButton_ = nullptr;
     QPushButton* profileButton_ = nullptr;
+
+    QPushButton* minimizeButton_ = nullptr;
+    QPushButton* maximizeButton_ = nullptr;
+    QPushButton* closeButton_ = nullptr;
 };
 
 } // namespace nexus::ui::shell

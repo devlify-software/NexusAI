@@ -1,6 +1,7 @@
 #include "nexus/ui/models/ModelsWorkspace.hpp"
 
 #include "nexus/core/ai/AIEngine.hpp"
+#include "nexus/ui/widgets/PageHeaderWidget.hpp"
 
 #include <QComboBox>
 #include <QGroupBox>
@@ -10,6 +11,7 @@
 #include <QPushButton>
 #include <QTableWidget>
 #include <QVBoxLayout>
+#include <QFrame>
 #include <cstdlib>
 
 namespace nexus::ui::models {
@@ -17,39 +19,47 @@ namespace nexus::ui::models {
 ModelsWorkspace::ModelsWorkspace(std::shared_ptr<core::ai::AIEngine> aiEngine, QWidget* parent)
     : QWidget(parent), aiEngine_(std::move(aiEngine)) {
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(24, 24, 24, 24);
-    layout->setSpacing(16);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setSpacing(12);
 
-    // Title & Active Provider Header Card
-    auto* headerGroup = new QGroupBox(tr("Active AI Provider Engine"), this);
-    auto* headerLayout = new QHBoxLayout(headerGroup);
+    auto* headerWidget = new widgets::PageHeaderWidget(
+        tr("AI Models & Inference Routing Inventory"),
+        tr("Manage local LLM connections, cloud AI API providers, key credentials, and active request routing."),
+        this);
+    layout->addWidget(headerWidget);
 
-    headerLayout->addWidget(new QLabel(tr("Current Active Provider:"), headerGroup), 0);
+    // Active Provider Bar
+    auto* providerBarLayout = new QHBoxLayout();
+    providerBarLayout->setSpacing(10);
 
-    activeProviderCombo_ = new QComboBox(headerGroup);
-    headerLayout->addWidget(activeProviderCombo_, 1);
+    auto* provLabel = new QLabel(tr("Current Active Provider:"), this);
+    provLabel->setStyleSheet("font-weight: 600; color: #9ca3af;");
+    providerBarLayout->addWidget(provLabel, 0);
 
-    auto* refreshBtn = new QPushButton(tr("Refresh Models & Status"), headerGroup);
+    activeProviderCombo_ = new QComboBox(this);
+    providerBarLayout->addWidget(activeProviderCombo_, 1);
+
+    auto* refreshBtn = new QPushButton(tr("Refresh Models & Status"), this);
+    refreshBtn->setObjectName("primaryBtn");
     refreshBtn->setCursor(Qt::PointingHandCursor);
-    headerLayout->addWidget(refreshBtn, 0);
+    providerBarLayout->addWidget(refreshBtn, 0);
 
-    layout->addWidget(headerGroup);
+    layout->addLayout(providerBarLayout);
 
     // Models & Providers Inventory Table
-    auto* tableGroup = new QGroupBox(tr("Registered AI Model Providers Inventory"), this);
-    auto* tableLayout = new QVBoxLayout(tableGroup);
-
-    modelsTable_ = new QTableWidget(0, 4, tableGroup);
+    modelsTable_ = new QTableWidget(0, 4, this);
     modelsTable_->setHorizontalHeaderLabels({tr("Provider"), tr("Type / Mode"), tr("Supported Models"), tr("API Key / Config Status")});
-    modelsTable_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    modelsTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    modelsTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    modelsTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    modelsTable_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     modelsTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     modelsTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
-    tableLayout->addWidget(modelsTable_);
-    layout->addWidget(tableGroup, 1);
+    layout->addWidget(modelsTable_, 1);
 
     statusLabel_ = new QLabel(tr("Select an active provider to route all AI chat & code completion requests."), this);
-    statusLabel_->setStyleSheet("color: #888888; font-style: italic;");
+    statusLabel_->setStyleSheet("font-size: 11px; color: #9ca3af; font-weight: 500;");
     layout->addWidget(statusLabel_);
 
     connect(refreshBtn, &QPushButton::clicked, this, &ModelsWorkspace::refreshModelList);
@@ -106,8 +116,8 @@ void ModelsWorkspace::refreshModelList() {
         else if (name == "openai") hasKey = (std::getenv("OPENAI_API_KEY") != nullptr);
         else if (name == "ollama" || name == "mock") hasKey = true;
 
-        QTableWidgetItem* keyItem = new QTableWidgetItem(hasKey ? tr("✅ Configured / Ready") : tr("⚠️ Key Missing (Set in Settings)"));
-        keyItem->setForeground(hasKey ? Qt::green : Qt::yellow);
+        QTableWidgetItem* keyItem = new QTableWidgetItem(hasKey ? tr("● Configured / Ready") : tr("⚠️ Key Missing"));
+        keyItem->setForeground(hasKey ? QBrush(QColor("#10b981")) : QBrush(QColor("#f59e0b")));
         modelsTable_->setItem(row, 3, keyItem);
 
         row++;

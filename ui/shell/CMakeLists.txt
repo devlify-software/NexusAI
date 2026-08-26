@@ -10,6 +10,7 @@ add_library(nexus_ui_shell STATIC
     src/RecentCommandsPanel.cpp
     src/InfoCard.cpp
     src/DashboardPage.cpp
+    src/TrayManager.cpp
     include/nexus/ui/shell/HeaderBar.hpp
     include/nexus/ui/shell/Sidebar.hpp
     include/nexus/ui/shell/AppStatusBar.hpp
@@ -18,6 +19,7 @@ add_library(nexus_ui_shell STATIC
     include/nexus/ui/shell/RecentCommandsPanel.hpp
     include/nexus/ui/shell/InfoCard.hpp
     include/nexus/ui/shell/DashboardPage.hpp
+    include/nexus/ui/shell/TrayManager.hpp
 )
 
 add_library(NexusAI::UiShell ALIAS nexus_ui_shell)
@@ -35,6 +37,8 @@ target_link_libraries(nexus_ui_shell
         NexusAI::Commands
         NexusAI::Config
         NexusAI::Theme
+        NexusAI::Notifications
+        NexusAI::Diagnostics
         NexusAI::UiWidgets
     PRIVATE
         nexus_compiler_options

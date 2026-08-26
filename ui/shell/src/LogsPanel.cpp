@@ -34,7 +34,17 @@ LogsPanel::LogsPanel(std::shared_ptr<core::config::ConfigurationManager> config,
     textEdit_ = new QPlainTextEdit(this);
     textEdit_->setReadOnly(true);
     textEdit_->setLineWrapMode(QPlainTextEdit::NoWrap);
-    textEdit_->setFont(QFont("monospace"));
+    textEdit_->setStyleSheet(
+        "QPlainTextEdit { "
+        "background-color: #040914; "
+        "color: #7DD3FC; "
+        "border: 1px solid #1B3B60; "
+        "border-radius: 8px; "
+        "font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Consolas', monospace; "
+        "font-size: 12px; "
+        "padding: 10px; "
+        "}"
+    );
 
     layout->addLayout(toolbar);
     layout->addWidget(textEdit_, 1);

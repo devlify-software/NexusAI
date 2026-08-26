@@ -63,14 +63,14 @@ struct MetricTokens {
 
 [[nodiscard]] inline ColorTokens darkColorTokens() {
     return ColorTokens{
-        .background = "#0B0D13",
-        .surface = "#131622",
-        .surfaceElevated = "#1A1E2E",
-        .border = "#262B3D",
-        .textPrimary = "#F3F4F6",
-        .textSecondary = "#9CA3AF",
-        .accent = "#3B82F6",
-        .accentHover = "#60A5FA",
+        .background = "#040914",
+        .surface = "#071325",
+        .surfaceElevated = "#0E1E36",
+        .border = "#1B3B60",
+        .textPrimary = "#E0F7FC",
+        .textSecondary = "#7DD3FC",
+        .accent = "#00F0FF",
+        .accentHover = "#38BDF8",
         .success = "#10B981",
         .warning = "#F59E0B",
         .error = "#EF4444",

@@ -22,11 +22,15 @@ public:
     void setActiveWorkspace(const QString& workspaceLabel);
     void setThemeName(const QString& themeName);
     void setCommandCount(int count);
+    void setActivePermissionStatus(const QString& agentId, const QString& actionDetails, bool active);
+    void setPerformanceModeActive(bool active);
 
 private:
     QLabel* workspaceLabel_ = nullptr;
     QLabel* themeLabel_ = nullptr;
     QLabel* commandCountLabel_ = nullptr;
+    QLabel* activePermissionBadge_ = nullptr;
+    QLabel* performanceModeBadge_ = nullptr;
     QLabel* versionLabel_ = nullptr;
 };
 

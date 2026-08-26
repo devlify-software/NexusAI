@@ -2,6 +2,7 @@
 
 #include "nexus/core/config/ConfigurationManager.hpp"
 #include "nexus/ui/terminal/TerminalTabWidget.hpp"
+#include "nexus/ui/widgets/PageHeaderWidget.hpp"
 
 #include <QDir>
 #include <QInputDialog>
@@ -22,19 +23,26 @@ TerminalWorkspace::TerminalWorkspace(std::shared_ptr<core::config::Configuration
                                      QWidget* parent)
     : QWidget(parent), config_(std::move(config)) {
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setSpacing(12);
+
+    auto* headerWidget = new widgets::PageHeaderWidget(
+        tr("Terminal Shell Workspace"),
+        tr("Interactive multi-tab terminal emulator shell with persistent working directory state."),
+        this);
+    layout->addWidget(headerWidget);
 
     tabs_ = new QTabWidget(this);
     tabs_->setTabsClosable(true);
     tabs_->setDocumentMode(true);
     tabs_->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    auto* cornerNewTab = new QPushButton("+", this);
+    auto* cornerNewTab = new QPushButton("+ New Tab", this);
+    cornerNewTab->setObjectName("primaryBtn");
     cornerNewTab->setToolTip(tr("New Terminal Tab"));
-    cornerNewTab->setFixedWidth(28);
     tabs_->setCornerWidget(cornerNewTab, Qt::TopRightCorner);
 
-    layout->addWidget(tabs_);
+    layout->addWidget(tabs_, 1);
 
     connect(cornerNewTab, &QPushButton::clicked, this, &TerminalWorkspace::onNewTabRequested);
     connect(tabs_, &QTabWidget::tabCloseRequested, this, &TerminalWorkspace::onTabCloseRequested);

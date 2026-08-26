@@ -30,9 +30,25 @@ namespace nexus::core::profile {
 class ProfileManager;
 }
 
+namespace nexus::core::plugins {
+class PluginManager;
+}
+namespace nexus::core::security {
+class SecurityPolicyManager;
+}
+namespace nexus::core::automation {
+class WorkflowEngine;
+}
+#include "nexus/core/security/PermissionManager.hpp"
+#include "nexus/core/config/RenderingOptimizer.hpp"
+
 QT_BEGIN_NAMESPACE
 class QStackedWidget;
 QT_END_NAMESPACE
+
+namespace nexus::core::diagnostics {
+class UpdateManager;
+}
 
 namespace nexus::ui::shell {
 class HeaderBar;
@@ -40,6 +56,7 @@ class Sidebar;
 class AppStatusBar;
 class CommandPalette;
 class WindowStateStore;
+class TrayManager;
 }
 
 namespace nexus::ui::docking {
@@ -55,11 +72,17 @@ namespace nexus::ui::profile {
 class ProfilePanel;
 }
 
+namespace nexus::core::voice {
+class VoiceEngine;
+}
+namespace nexus::core::ai {
+class AgentMemoryStore;
+}
+
 namespace nexus::app {
 
 /// The application shell: header, collapsible sidebar, a central stacked
-/// area (one placeholder page per nav destination — real workspace content
-/// arrives in later phases), status bar, and the global command palette.
+/// area with fully implemented workspaces, status bar, and global command palette.
 class MainWindow final : public QMainWindow {
     Q_OBJECT
 
@@ -72,6 +95,13 @@ public:
               std::shared_ptr<core::profile::ProfileManager> profile,
               std::shared_ptr<core::chat::ConversationStore> chatStore = nullptr,
               std::shared_ptr<core::ai::AIEngine> aiEngine = nullptr,
+              std::shared_ptr<core::plugins::PluginManager> pluginManager = nullptr,
+              std::shared_ptr<core::security::SecurityPolicyManager> securityManager = nullptr,
+              std::shared_ptr<core::automation::WorkflowEngine> workflowEngine = nullptr,
+              std::shared_ptr<core::voice::VoiceEngine> voiceEngine = nullptr,
+              std::shared_ptr<core::ai::AgentMemoryStore> memoryStore = nullptr,
+              std::shared_ptr<core::security::PermissionManager> permissionManager = nullptr,
+              std::shared_ptr<core::config::RenderingOptimizer> renderingOptimizer = nullptr,
               QWidget* parent = nullptr);
     ~MainWindow() override;
 
@@ -95,8 +125,17 @@ private:
     std::shared_ptr<core::profile::ProfileManager> profile_;
     std::shared_ptr<core::chat::ConversationStore> chatStore_;
     std::shared_ptr<core::ai::AIEngine> aiEngine_;
+    std::shared_ptr<core::plugins::PluginManager> pluginManager_;
+    std::shared_ptr<core::security::SecurityPolicyManager> securityManager_;
+    std::shared_ptr<core::automation::WorkflowEngine> workflowEngine_;
+    std::shared_ptr<core::diagnostics::UpdateManager> updateManager_;
+    std::shared_ptr<core::voice::VoiceEngine> voiceEngine_;
+    std::shared_ptr<core::ai::AgentMemoryStore> memoryStore_;
+    std::shared_ptr<core::security::PermissionManager> permissionManager_;
+    std::shared_ptr<core::config::RenderingOptimizer> renderingOptimizer_;
     std::unique_ptr<ui::shell::WindowStateStore> windowStateStore_;
     std::unique_ptr<ui::docking::PanelManager> panelManager_;
+    std::unique_ptr<ui::shell::TrayManager> trayManager_;
     ui::notifications::ToastOverlay* toastOverlay_ = nullptr;
 
     ui::shell::HeaderBar* headerBar_ = nullptr;
@@ -104,6 +143,8 @@ private:
     ui::shell::AppStatusBar* statusBar_ = nullptr;
     ui::shell::CommandPalette* commandPalette_ = nullptr;
     QStackedWidget* centralStack_ = nullptr;
+    QTabWidget* centralTabWidget_ = nullptr;
+    QWidget* floatingVoiceWidget_ = nullptr;
 
     std::vector<QString> pageOrder_;
 };

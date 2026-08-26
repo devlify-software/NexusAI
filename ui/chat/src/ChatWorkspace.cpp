@@ -273,22 +273,23 @@ std::string ChatWorkspace::composeFullMarkdown() const {
     for (const auto& message : store_->messages(currentConversationId_)) {
         const bool isUser = (message.role == "user");
         const std::string speaker = isUser ? "👤 You" : "⚡ NexusAI Assistant";
-        const std::string bg = isUser ? "#181C2A" : "#131622";
-        const std::string border = isUser ? "#3B82F6" : "#262B3D";
-        const std::string badgeBg = isUser ? "#3B82F6" : "#10B981";
+        const std::string bg = isUser ? "rgba(0, 240, 255, 0.08)" : "#071325";
+        const std::string border = isUser ? "rgba(0, 240, 255, 0.35)" : "#1B3B60";
+        const std::string badgeBg = isUser ? "rgba(0, 240, 255, 0.2)" : "rgba(16, 185, 129, 0.2)";
+        const std::string badgeColor = isUser ? "#00F0FF" : "#10B981";
 
-        out << "<div style='margin-bottom: 14px; padding: 12px 16px; background-color: " << bg
-            << "; border: 1px solid " << border << "; border-radius: 8px;'>"
-            << "<div style='margin-bottom: 6px; font-weight: 600; font-size: 13px; color: #FFFFFF;'>"
-            << "<span style='background-color: " << badgeBg << "; color: #FFFFFF; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-right: 6px;'>"
-            << (isUser ? "USER" : "MODEL") << "</span> "
+        out << "<div style='margin-bottom: 16px; padding: 14px 18px; background-color: " << bg
+            << "; border: 1px solid " << border << "; border-radius: 12px; font-family: Inter, Segoe UI, sans-serif;'>"
+            << "<div style='margin-bottom: 8px; font-weight: 600; font-size: 13px; color: #E0F7FC;'>"
+            << "<span style='background-color: " << badgeBg << "; color: " << badgeColor << "; border: 1px solid " << border << "; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; margin-right: 8px;'>"
+            << (isUser ? "USER" : "ASSISTANT") << "</span> "
             << speaker << "</div>"
-            << "<div style='font-size: 13px; color: #E5E7EB; line-height: 1.5;'>" << message.content << "</div>";
+            << "<div style='font-size: 13px; color: #E0F7FC; line-height: 1.6;'>" << message.content << "</div>";
 
         if (!message.attachmentPaths.empty()) {
-            out << "<div style='margin-top: 8px; font-size: 11px; color: #9CA3AF;'>";
+            out << "<div style='margin-top: 8px; font-size: 11px; color: #7DD3FC;'>";
             for (const auto& attachment : message.attachmentPaths) {
-                out << "📎 <code style='background-color: #0B0D13; padding: 2px 6px; border-radius: 4px;'>" << attachment << "</code> ";
+                out << "📎 <code style='background-color: #0E1E36; padding: 2px 6px; border-radius: 4px; color: #00F0FF; font-family: Consolas, monospace;'>" << attachment << "</code> ";
             }
             out << "</div>";
         }

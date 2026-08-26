@@ -53,7 +53,8 @@ endif()
 # ---------------------------------------------------------------------------
 # Dependencies
 # ---------------------------------------------------------------------------
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Test Concurrent)
+find_package(Qt6 OPTIONAL_COMPONENTS Multimedia)
 find_package(SQLite3 REQUIRED)
 find_package(nlohmann_json REQUIRED)
 find_package(spdlog REQUIRED)
@@ -75,6 +76,14 @@ add_subdirectory(ui/notifications)
 add_subdirectory(ui/profile)
 add_subdirectory(ui/settings)
 add_subdirectory(ui/models)
+add_subdirectory(ui/plugins)
+add_subdirectory(ui/security)
+add_subdirectory(ui/automation)
+add_subdirectory(ui/agents)
+add_subdirectory(ui/knowledge)
+add_subdirectory(ui/media)
+add_subdirectory(ui/explorer)
+add_subdirectory(ui/help)
 add_subdirectory(app)
 
 if(NEXUS_BUILD_TESTS)
@@ -86,19 +95,57 @@ endif()
 message(STATUS "NexusAI ${PROJECT_VERSION} — build type: ${CMAKE_BUILD_TYPE}")
 
 # ---------------------------------------------------------------------------
-# Installation & CPack Packaging (.deb, .tar.gz, Windows ZIP/NSIS)
+# Installation & Multi-Platform CPack Packaging
 # ---------------------------------------------------------------------------
 include(GNUInstallDirs)
 install(TARGETS NexusAI DESTINATION ${CMAKE_INSTALL_BINDIR})
 
-set(CPACK_PACKAGE_NAME "nexusai")
+# Install icons and desktop launcher metadata
+install(FILES ${CMAKE_SOURCE_DIR}/resources/assets/icons/nexusai.png
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+        RENAME nexusai.png)
+
+if(UNIX AND NOT APPLE)
+    install(FILES ${CMAKE_SOURCE_DIR}/resources/assets/nexusai.desktop
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+endif()
+
+set(CPACK_PACKAGE_NAME "NexusAI")
 set(CPACK_PACKAGE_VENDOR "NexusAI Development Team")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "NexusAI — Enterprise Autonomous AI Desktop Workspace")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 set(CPACK_PACKAGE_CONTACT "sadeeeq <support@nexusai.dev>")
-set(CPACK_DEBIAN_PACKAGE_MAINTAINER "sadeeeq <support@nexusai.dev>")
+set(CPACK_PACKAGE_ICON "${CMAKE_SOURCE_DIR}/resources/assets/icons/nexusai.png")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/README.md")
+
+# Debian (.deb)
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "NexusAI Core Team <support@nexusai.dev>")
 set(CPACK_DEBIAN_PACKAGE_SECTION "devel")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-set(CPACK_GENERATOR "DEB;TGZ;ZIP")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+
+# RedHat (.rpm)
+set(CPACK_RPM_PACKAGE_SUMMARY "NexusAI Autonomous AI Desktop Environment")
+set(CPACK_RPM_PACKAGE_LICENSE "Proprietary / Enterprise")
+set(CPACK_RPM_PACKAGE_GROUP "Applications/Development")
+
+# Windows (NSIS Installer)
+set(CPACK_NSIS_DISPLAY_NAME "NexusAI Desktop")
+set(CPACK_NSIS_PACKAGE_NAME "NexusAI Setup")
+set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+set(CPACK_NSIS_MODIFY_PATH ON)
+set(CPACK_NSIS_MENU_LINKS "bin/NexusAI.exe" "NexusAI Desktop")
+
+# macOS (DMG DragNDrop)
+set(CPACK_DMG_VOLUME_NAME "NexusAI ${PROJECT_VERSION}")
+set(CPACK_SYSTEM_NAME "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
+
+if(WIN32)
+    set(CPACK_GENERATOR "NSIS;ZIP")
+elseif(APPLE)
+    set(CPACK_GENERATOR "DragNDrop;TGZ")
+else()
+    set(CPACK_GENERATOR "DEB;RPM;TGZ")
+endif()
 
 include(CPack)

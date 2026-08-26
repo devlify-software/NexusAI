@@ -21,6 +21,8 @@
 #include "nexus/core/profile/ProfileManager.hpp"
 #include "nexus/core/scheduler/TaskScheduler.hpp"
 #include "nexus/core/security/SecurityPolicyManager.hpp"
+#include "nexus/core/security/PermissionManager.hpp"
+#include "nexus/core/config/RenderingOptimizer.hpp"
 #include "nexus/core/theme/ThemeManager.hpp"
 
 namespace nexus::app {
@@ -61,6 +63,8 @@ private:
     std::shared_ptr<core::scheduler::TaskScheduler> scheduler_;
     std::shared_ptr<core::plugins::PluginManager> pluginManager_;
     std::shared_ptr<core::security::SecurityPolicyManager> security_;
+    std::shared_ptr<core::security::PermissionManager> permissionManager_;
+    std::shared_ptr<core::config::RenderingOptimizer> renderingOptimizer_;
     std::shared_ptr<core::automation::WorkflowEngine> workflowEngine_;
     std::shared_ptr<core::filesystem::WorkspaceScanner> scanner_;
     std::shared_ptr<core::network::HttpClientManager> httpClient_;

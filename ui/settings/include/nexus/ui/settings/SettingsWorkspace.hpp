@@ -71,6 +71,7 @@ private:
     QGroupBox* buildAiProvidersSection();
     QGroupBox* buildLanguageSection();
     QGroupBox* buildNotificationsSection();
+    QGroupBox* buildSystemSection();
     QGroupBox* buildProfileSection();
     QGroupBox* buildDiagnosticsSection();
     void applyFilter(const QString& query);
@@ -88,6 +89,7 @@ private:
     QGroupBox* aiProvidersGroup_ = nullptr;
     QGroupBox* languageGroup_ = nullptr;
     QGroupBox* notificationsGroup_ = nullptr;
+    QGroupBox* systemGroup_ = nullptr;
     QGroupBox* profileGroup_ = nullptr;
     QGroupBox* diagnosticsGroup_ = nullptr;
 

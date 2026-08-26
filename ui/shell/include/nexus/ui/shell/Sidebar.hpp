@@ -51,7 +51,7 @@ private:
     std::vector<SidebarItem> allItems_;
     bool collapsed_ = false;
 
-    static constexpr int kExpandedWidth = 240;
+    static constexpr int kExpandedWidth = 260;
     static constexpr int kCollapsedWidth = 56;
 };
 

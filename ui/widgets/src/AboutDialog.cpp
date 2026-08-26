@@ -1,5 +1,5 @@
 #include "nexus/ui/widgets/AboutDialog.hpp"
-
+#include "nexus/ui/widgets/LegalAttributionDialog.hpp"
 #include "nexus/core/diagnostics/SystemInfo.hpp"
 
 #include <QLabel>
@@ -40,8 +40,6 @@ QWidget* buildCreditsTab() {
     auto* widget = new QWidget();
     auto* layout = new QVBoxLayout(widget);
 
-    // Only libraries this codebase actually links against and uses in
-    // real, non-scaffolded functionality.
     auto* label = new QLabel(
         QObject::tr("NexusAI is built with:\n\n"
                     "• Qt 6 — application framework and UI toolkit\n"
@@ -55,17 +53,24 @@ QWidget* buildCreditsTab() {
     return widget;
 }
 
-QWidget* buildLicenseTab() {
-    auto* widget = new QWidget();
+QWidget* buildLicenseTab(QWidget* parent) {
+    auto* widget = new QWidget(parent);
     auto* layout = new QVBoxLayout(widget);
     auto* label = new QLabel(
         QObject::tr(
-            "License terms have not been finalized for this project yet. This placeholder "
-            "exists so the About dialog has a real License tab structure once terms are set, "
-            "rather than omitting the tab and adding it later as an afterthought."),
+            "NexusAI is distributed under terms incorporating LGPL v3 for the Qt framework, "
+            "MIT for whisper.cpp & Piper, Apache 2.0 for openWakeWord, and Public Domain for SQLite."),
         widget);
     label->setWordWrap(true);
     layout->addWidget(label);
+
+    auto* btn = new QPushButton(QObject::tr("View Full LGPL & Third-Party Licenses…"), widget);
+    btn->setCursor(Qt::PointingHandCursor);
+    QObject::connect(btn, &QPushButton::clicked, parent, [parent]() {
+        LegalAttributionDialog dlg(parent);
+        dlg.exec();
+    });
+    layout->addWidget(btn);
     layout->addStretch(1);
     return widget;
 }
@@ -82,7 +87,7 @@ AboutDialog::AboutDialog(const QString& appName, const QString& appVersion, QWid
     auto* tabs = new QTabWidget(this);
     tabs->addTab(buildOverviewTab(appName, appVersion), tr("Overview"));
     tabs->addTab(buildCreditsTab(), tr("Credits"));
-    tabs->addTab(buildLicenseTab(), tr("License"));
+    tabs->addTab(buildLicenseTab(this), tr("License"));
     layout->addWidget(tabs);
 
     auto* closeButton = new QPushButton(tr("Close"), this);

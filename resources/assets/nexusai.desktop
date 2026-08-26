@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NexusAI
+GenericName=Autonomous AI Desktop Workspace
+Comment=Enterprise cross-platform AI desktop assistant built natively with C++20 and Qt6
+Exec=NexusAI
+Icon=nexusai
+Terminal=false
+Categories=Development;Utility;ArtificialIntelligence;
+StartupWMClass=NexusAI

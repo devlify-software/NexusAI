@@ -4,15 +4,20 @@
 #include "nexus/core/i18n/LocalizationManager.hpp"
 #include "nexus/core/notifications/NotificationCenter.hpp"
 #include "nexus/core/theme/ThemeManager.hpp"
+#include "nexus/core/diagnostics/AutoStartManager.hpp"
 #include "nexus/core/diagnostics/SystemInfo.hpp"
 #include "nexus/ui/widgets/AboutDialog.hpp"
+#include "nexus/ui/widgets/PageHeaderWidget.hpp"
 
+#include "nexus/core/diagnostics/CrashHandler.hpp"
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFileDialog>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
@@ -70,6 +75,12 @@ SettingsWorkspace::SettingsWorkspace(std::shared_ptr<core::theme::ThemeManager> 
     layout->setContentsMargins(24, 24, 24, 24);
     layout->setSpacing(16);
 
+    auto* headerWidget = new widgets::PageHeaderWidget(
+        tr("Settings & System Preferences Workspace"),
+        tr("Configure UI themes, font scaling, AI provider credentials, language localizations, and system notifications."),
+        this);
+    layout->addWidget(headerWidget);
+
     searchBox_ = new QLineEdit(content);
     searchBox_->setPlaceholderText(tr("Search settings…"));
     searchBox_->setAccessibleName(tr("Search settings"));
@@ -79,6 +90,7 @@ SettingsWorkspace::SettingsWorkspace(std::shared_ptr<core::theme::ThemeManager> 
     aiProvidersGroup_ = buildAiProvidersSection();
     languageGroup_ = buildLanguageSection();
     notificationsGroup_ = buildNotificationsSection();
+    systemGroup_ = buildSystemSection();
     profileGroup_ = buildProfileSection();
     diagnosticsGroup_ = buildDiagnosticsSection();
 
@@ -86,6 +98,7 @@ SettingsWorkspace::SettingsWorkspace(std::shared_ptr<core::theme::ThemeManager> 
     layout->addWidget(aiProvidersGroup_);
     layout->addWidget(languageGroup_);
     layout->addWidget(notificationsGroup_);
+    layout->addWidget(systemGroup_);
     layout->addWidget(profileGroup_);
     layout->addWidget(diagnosticsGroup_);
     layout->addStretch(1);
@@ -123,6 +136,37 @@ QGroupBox* SettingsWorkspace::buildAppearanceSection() {
     fontRow->addWidget(fontScaleSlider_, 1);
     fontRow->addWidget(fontScaleValueLabel_);
     layout->addLayout(fontRow);
+
+    auto* perfRow = new QHBoxLayout();
+    perfRow->addWidget(new QLabel(tr("Performance Mode:"), group));
+    auto* perfCombo = new QComboBox(group);
+    perfCombo->addItems({tr("Auto-detect Hardware"), tr("High Quality (Full Effects)"), tr("Performance Mode (Low-End GPU)")});
+    const std::string perfVal = config_ ? config_->get<std::string>("app.performance_mode", "auto") : "auto";
+    if (perfVal == "performance") perfCombo->setCurrentIndex(2);
+    else if (perfVal == "high_quality") perfCombo->setCurrentIndex(1);
+    else perfCombo->setCurrentIndex(0);
+
+    connect(perfCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
+        if (!config_) return;
+        std::string mode = "auto";
+        if (index == 1) mode = "high_quality";
+        else if (index == 2) mode = "performance";
+        config_->set<std::string>("app.performance_mode", mode);
+        config_->save();
+    });
+    perfRow->addWidget(perfCombo, 1);
+    layout->addLayout(perfRow);
+
+    const bool reduceMotion = config_ ? config_->get<bool>("ui.reduce_motion", false) : false;
+    auto* reduceMotionCb = new QCheckBox(tr("Reduce Animations & Transitions (High FPS / Low-end CPU)"), group);
+    reduceMotionCb->setChecked(reduceMotion);
+    connect(reduceMotionCb, &QCheckBox::toggled, this, [this](bool checked) {
+        if (config_) {
+            config_->set<bool>("ui.reduce_motion", checked);
+            config_->save();
+        }
+    });
+    layout->addWidget(reduceMotionCb);
 
     connect(themeCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
            &SettingsWorkspace::onThemeComboChanged);
@@ -178,6 +222,84 @@ QGroupBox* SettingsWorkspace::buildNotificationsSection() {
     return group;
 }
 
+QGroupBox* SettingsWorkspace::buildSystemSection() {
+    auto* group = new QGroupBox(tr("System Integration & Offline Mode"), this);
+    auto* layout = new QVBoxLayout(group);
+
+    const bool workOffline = config_ ? config_->get<bool>("network.work_offline", false) : false;
+    auto* offlineCb = new QCheckBox(tr("Work Offline (disable outbound remote API calls and update checks)"), group);
+    offlineCb->setChecked(workOffline);
+    connect(offlineCb, &QCheckBox::toggled, this, [this](bool checked) {
+        if (config_) {
+            config_->set<bool>("network.work_offline", checked);
+            config_->save();
+        }
+    });
+    layout->addWidget(offlineCb);
+
+    const bool autostart = core::diagnostics::AutoStartManager::isAutoStartEnabled();
+    auto* autostartCb = new QCheckBox(tr("Launch NexusAI at system startup"), group);
+    autostartCb->setChecked(autostart);
+    connect(autostartCb, &QCheckBox::toggled, this, [this](bool checked) {
+        core::diagnostics::AutoStartManager::setAutoStartEnabled(checked);
+        if (config_) {
+            config_->set<bool>("app.autostart", checked);
+            config_->save();
+        }
+    });
+    layout->addWidget(autostartCb);
+
+    const bool minimizeToTray = config_ ? config_->get<bool>("app.minimize_to_tray_on_close", true) : true;
+    auto* trayCloseCb = new QCheckBox(tr("Minimize to system tray on window close"), group);
+    trayCloseCb->setChecked(minimizeToTray);
+    connect(trayCloseCb, &QCheckBox::toggled, this, [this](bool checked) {
+        if (config_) {
+            config_->set<bool>("app.minimize_to_tray_on_close", checked);
+            config_->save();
+        }
+    });
+    layout->addWidget(trayCloseCb);
+
+    auto* notifyTitle = new QLabel(tr("Native OS Notifications:"), group);
+    notifyTitle->setStyleSheet("font-weight: 600; margin-top: 8px;");
+    layout->addWidget(notifyTitle);
+
+    const bool notifyTasks = config_ ? config_->get<bool>("notifications.notify_tasks", true) : true;
+    auto* taskNotifyCb = new QCheckBox(tr("Notify when background tasks / agent workflows complete"), group);
+    taskNotifyCb->setChecked(notifyTasks);
+    connect(taskNotifyCb, &QCheckBox::toggled, this, [this](bool checked) {
+        if (config_) {
+            config_->set<bool>("notifications.notify_tasks", checked);
+            config_->save();
+        }
+    });
+    layout->addWidget(taskNotifyCb);
+
+    const bool notifyUpdates = config_ ? config_->get<bool>("notifications.notify_updates", true) : true;
+    auto* updateNotifyCb = new QCheckBox(tr("Notify when app updates are available"), group);
+    updateNotifyCb->setChecked(notifyUpdates);
+    connect(updateNotifyCb, &QCheckBox::toggled, this, [this](bool checked) {
+        if (config_) {
+            config_->set<bool>("notifications.notify_updates", checked);
+            config_->save();
+        }
+    });
+    layout->addWidget(updateNotifyCb);
+
+    const bool notifyErrors = config_ ? config_->get<bool>("notifications.notify_errors", true) : true;
+    auto* errorNotifyCb = new QCheckBox(tr("Notify on critical system errors"), group);
+    errorNotifyCb->setChecked(notifyErrors);
+    connect(errorNotifyCb, &QCheckBox::toggled, this, [this](bool checked) {
+        if (config_) {
+            config_->set<bool>("notifications.notify_errors", checked);
+            config_->save();
+        }
+    });
+    layout->addWidget(errorNotifyCb);
+
+    return group;
+}
+
 QGroupBox* SettingsWorkspace::buildProfileSection() {
     auto* group = new QGroupBox(tr("Profile"), this);
     auto* layout = new QVBoxLayout(group);
@@ -216,7 +338,18 @@ QGroupBox* SettingsWorkspace::buildDiagnosticsSection() {
     note->setWordWrap(true);
     layout->addWidget(note);
 
-    auto* aboutButton = new QPushButton(tr("About NexusAI"), group);
+    auto* diagButton = new QPushButton(tr("Export Diagnostic Bundle…"), group);
+    layout->addWidget(diagButton);
+    connect(diagButton, &QPushButton::clicked, this, [this]() {
+        const QString dir = QFileDialog::getExistingDirectory(this, tr("Select Export Destination"));
+        if (!dir.isEmpty()) {
+            const QString report = core::diagnostics::CrashHandler::exportDiagnosticReport(dir.toStdString());
+            QMessageBox::information(this, tr("Diagnostic Report Exported"),
+                                     tr("Diagnostic report successfully saved to:\n%1").arg(report));
+        }
+    });
+
+    auto* aboutButton = new QPushButton(tr("About NexusAI & Licenses"), group);
     layout->addWidget(aboutButton);
     connect(aboutButton, &QPushButton::clicked, this, [this]() {
         ui::widgets::AboutDialog dialog("NexusAI", "0.1.0", this);

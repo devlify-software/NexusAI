@@ -1,5 +1,10 @@
+set(CMAKE_AUTOMOC ON)
+
 add_library(nexus_config STATIC
     src/ConfigurationManager.cpp
+    src/RenderingOptimizer.cpp
+    include/nexus/core/config/RenderingOptimizer.hpp
+    include/nexus/core/config/ConfigurationManager.hpp
 )
 
 add_library(NexusAI::Config ALIAS nexus_config)
@@ -12,6 +17,8 @@ target_include_directories(nexus_config
 
 target_link_libraries(nexus_config
     PUBLIC
+        Qt6::Core
+        Qt6::Gui
         nlohmann_json::nlohmann_json
         NexusAI::Logging
     PRIVATE

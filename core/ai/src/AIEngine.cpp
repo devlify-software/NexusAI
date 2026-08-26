@@ -19,6 +19,7 @@ AIEngine::AIEngine() {
     registerProvider(std::make_shared<GeminiProvider>());
     registerProvider(std::make_shared<DeepSeekProvider>());
     registerProvider(std::make_shared<GroqProvider>());
+    // Ollama is local, offline, and set as the automatic default provider
     setActiveProvider("Ollama");
 }
 
@@ -50,6 +51,11 @@ std::shared_ptr<IAIProvider> AIEngine::activeProvider() const {
     if (it != providers_.end()) {
         return it->second;
     }
+    // Default offline fallback if active provider is missing
+    auto ollamaIt = providers_.find("Ollama");
+    if (ollamaIt != providers_.end()) {
+        return ollamaIt->second;
+    }
     return nullptr;
 }
 
@@ -61,7 +67,19 @@ CompletionResponse AIEngine::generate(const CompletionRequest& request) {
         err.errorMessage = "No active AI provider configured";
         return err;
     }
-    return provider->generate(request);
+    auto resp = provider->generate(request);
+
+    // Automatic local offline failover: if cloud provider fails, execute locally via Ollama
+    if (!resp.success && activeProviderName_ != "Ollama") {
+        auto ollamaIt = providers_.find("Ollama");
+        if (ollamaIt != providers_.end()) {
+            auto offlineResp = ollamaIt->second->generate(request);
+            if (offlineResp.success) {
+                return offlineResp;
+            }
+        }
+    }
+    return resp;
 }
 
 void AIEngine::generateAsync(const CompletionRequest& request, StreamCallback callback) {

@@ -107,7 +107,43 @@ void DatabaseManager::migrate(int targetVersion) {
                 ");"
             );
 
+            execute("CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, timestamp);");
             execute("INSERT INTO schema_migrations (version) VALUES (1);");
+            execute("COMMIT;");
+        } catch (...) {
+            execute("ROLLBACK;");
+            throw;
+        }
+    }
+
+    if (current < 2 && targetVersion >= 2) {
+        execute("BEGIN TRANSACTION;");
+        try {
+            execute(
+                "CREATE TABLE IF NOT EXISTS agent_memories ("
+                "  id TEXT PRIMARY KEY,"
+                "  agent_id TEXT NOT NULL,"
+                "  key TEXT NOT NULL,"
+                "  value TEXT NOT NULL,"
+                "  updated_at INTEGER NOT NULL"
+                ");"
+            );
+
+            execute(
+                "CREATE TABLE IF NOT EXISTS agent_tasks ("
+                "  id TEXT PRIMARY KEY,"
+                "  agent_id TEXT NOT NULL,"
+                "  goal TEXT NOT NULL,"
+                "  status TEXT NOT NULL,"
+                "  steps_json TEXT NOT NULL DEFAULT '[]',"
+                "  created_at INTEGER NOT NULL,"
+                "  updated_at INTEGER NOT NULL"
+                ");"
+            );
+
+            execute("CREATE INDEX IF NOT EXISTS idx_agent_memories ON agent_memories(agent_id, key);");
+            execute("CREATE INDEX IF NOT EXISTS idx_agent_tasks ON agent_tasks(agent_id, status);");
+            execute("INSERT INTO schema_migrations (version) VALUES (2);");
             execute("COMMIT;");
         } catch (...) {
             execute("ROLLBACK;");

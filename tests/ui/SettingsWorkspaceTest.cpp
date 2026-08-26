@@ -89,7 +89,13 @@ TEST_F(SettingsWorkspaceTest, ExternalThemeChangeUpdatesComboWithoutFeedbackLoop
 
 TEST_F(SettingsWorkspaceTest, SilentModeCheckboxTogglesRealSetting) {
     SettingsWorkspace workspace(theme_, localization_, notifications_);
-    auto* checkbox = workspace.findChild<QCheckBox*>();
+    QCheckBox* checkbox = nullptr;
+    for (auto* cb : workspace.findChildren<QCheckBox*>()) {
+        if (cb->text().contains("Silent mode")) {
+            checkbox = cb;
+            break;
+        }
+    }
     ASSERT_NE(checkbox, nullptr);
 
     checkbox->setChecked(true);

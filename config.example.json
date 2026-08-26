@@ -1,0 +1,31 @@
+{
+    "app": {
+        "name": "NexusAI",
+        "environment": "production",
+        "autoCheckUpdates": true,
+        "updateFeedUrl": "https://api.github.com/repos/nexusai/nexusai/releases/latest"
+    },
+    "ai": {
+        "activeProvider": "ollama",
+        "ollamaHost": "http://localhost:11434",
+        "geminiKey": "",
+        "deepseekKey": "",
+        "groqKey": "",
+        "openaiKey": ""
+    },
+    "database": {
+        "path": "data/nexus.db",
+        "poolSize": 4
+    },
+    "logging": {
+        "directory": "logs",
+        "level": "info",
+        "maxFiles": 14
+    },
+    "schemaVersion": 1,
+    "ui": {
+        "locale": "en",
+        "theme": "dark",
+        "fontScale": 1.0
+    }
+}

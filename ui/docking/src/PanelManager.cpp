@@ -56,6 +56,7 @@ QDockWidget& PanelManager::ensureDockWidget(PanelInstance& instance) {
     auto* dock = new QDockWidget(instance.descriptor.title, &host_);
     dock->setObjectName(QString::fromStdString("panel." + instance.descriptor.id));
     dock->setWidget(instance.descriptor.factory());
+    dock->setMinimumSize(180, 120);
     dock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable |
                       QDockWidget::DockWidgetClosable);
 

@@ -73,12 +73,24 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         QWidget {
             color: %6;
             font-size: %12px;
-            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Inter', 'Geist', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        QLabel#pageTitle {
+            font-size: 26px;
+            font-weight: 600;
+            color: %6;
+            letter-spacing: -0.5px;
+        }
+        QLabel#pageSubtitle {
+            font-size: 13px;
+            color: %7;
+            margin-top: 2px;
         }
         QLabel#headerTitle {
             font-size: %13px;
             font-weight: 600;
-            color: %6;
+            letter-spacing: 0.5px;
+            color: %5;
         }
         QListWidget#sidebar {
             background-color: %2;
@@ -90,15 +102,16 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
             border-right: 2px solid %5;
         }
         QListWidget#sidebar::item {
-            padding: %8px %9px;
+            padding: %8px 12px;
             border-radius: %10px;
             margin: 3px 8px;
             font-weight: 500;
+            font-size: 13px;
         }
         QListWidget#sidebar::item:selected {
             background-color: %5;
-            color: #FFFFFF;
-            font-weight: 600;
+            color: #040914;
+            font-weight: 700;
         }
         QListWidget#sidebar::item:hover:!selected {
             background-color: %3;
@@ -113,6 +126,7 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
             border-top: 1px solid %4;
             color: %7;
             font-size: 11px;
+            font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Consolas', monospace;
         }
         QLineEdit, QTextEdit, QPlainTextEdit {
             background-color: %2;
@@ -120,6 +134,7 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
             border-radius: %10px;
             padding: 8px 12px;
             color: %6;
+            font-size: 13px;
             selection-background-color: %5;
         }
         QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus {
@@ -130,40 +145,209 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
             background-color: %3;
             border: 1px solid %4;
             border-radius: %10px;
-            padding: 7px 14px;
+            padding: 8px 16px;
             color: %6;
             font-weight: 500;
+            font-size: 13px;
         }
         QPushButton:hover {
             background-color: %5;
             border-color: %5;
-            color: #FFFFFF;
+            color: #040914;
         }
         QPushButton:pressed {
             background-color: %5;
-            color: #FFFFFF;
+            color: #040914;
         }
         QPushButton#primaryBtn {
             background-color: %5;
             border: 1px solid %5;
+            color: #040914;
+            font-weight: 700;
+        }
+        QPushButton#primaryBtn:hover {
+            background-color: #38BDF8;
+            border-color: #38BDF8;
+        }
+        QPushButton#dangerBtn {
+            background-color: #ef4444;
+            border: 1px solid #dc2626;
             color: #FFFFFF;
             font-weight: 600;
         }
-        QPushButton#primaryBtn:hover {
-            background-color: #2563EB;
-            border-color: #2563EB;
+        QPushButton#dangerBtn:hover {
+            background-color: #dc2626;
         }
+        QPushButton#successBtn {
+            background-color: #10b981;
+            border: 1px solid #059669;
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+        QPushButton#successBtn:hover {
+            background-color: #059669;
+        }
+
+        /* Quick Launch Tile Styling */
+        QPushButton#quickLaunchPrimaryTile {
+            background-color: rgba(0, 240, 255, 0.08);
+            border: 1px solid rgba(0, 240, 255, 0.35);
+            border-radius: 12px;
+            padding: 14px;
+            color: #E0F7FC;
+            font-weight: 600;
+            font-size: 13px;
+            text-align: left;
+        }
+        QPushButton#quickLaunchPrimaryTile:hover {
+            background-color: rgba(0, 240, 255, 0.2);
+            border-color: #00F0FF;
+            color: #FFFFFF;
+        }
+        QPushButton#quickLaunchSecondaryTile {
+            background-color: %2;
+            border: 1px solid %4;
+            border-radius: 12px;
+            padding: 12px;
+            color: %6;
+            font-weight: 500;
+            font-size: 13px;
+            text-align: left;
+        }
+        QPushButton#quickLaunchSecondaryTile:hover {
+            background-color: %3;
+            border-color: %5;
+            color: #00F0FF;
+        }
+
+        /* Tabs & Panels */
+        QTabWidget::pane {
+            border: 1px solid %4;
+            background-color: %2;
+            border-radius: %11px;
+            margin-top: -1px;
+        }
+        QTabBar::tab {
+            background-color: %2;
+            color: %7;
+            padding: 8px 18px;
+            font-weight: 600;
+            font-size: 12px;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            border: 1px solid %4;
+            margin-right: 4px;
+        }
+        QTabBar::tab:selected {
+            background-color: %5;
+            color: #040914;
+            border-color: %5;
+        }
+        QTabBar::tab:hover:!selected {
+            background-color: %3;
+            color: %6;
+        }
+
+        /* Tables & Trees */
+        QTableWidget, QTreeView, QTreeWidget, QListWidget {
+            background-color: %2;
+            border: 1px solid %4;
+            border-radius: %11px;
+            gridline-color: %4;
+            color: %6;
+            outline: none;
+        }
+        QHeaderView::section {
+            background-color: %3;
+            color: %7;
+            padding: 8px 12px;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: none;
+            border-bottom: 1px solid %4;
+            border-right: 1px solid %4;
+        }
+        QTableWidget::item, QTreeView::item, QTreeWidget::item {
+            padding: 8px 12px;
+            border-bottom: 1px solid %4;
+        }
+        QTableWidget::item:selected, QTreeView::item:selected, QTreeWidget::item:selected {
+            background-color: rgba(0, 240, 255, 0.15);
+            color: %6;
+        }
+
+        /* Controls */
+        QComboBox {
+            background-color: %2;
+            border: 1px solid %4;
+            border-radius: %10px;
+            padding: 6px 12px;
+            color: %6;
+            font-size: 13px;
+        }
+        QComboBox:hover {
+            border-color: %5;
+        }
+        QComboBox QAbstractItemView {
+            background-color: %2;
+            border: 1px solid %4;
+            selection-background-color: %5;
+            color: %6;
+            border-radius: 8px;
+        }
+        QGroupBox {
+            font-weight: 600;
+            font-size: 14px;
+            color: %6;
+            border: 1px solid %4;
+            border-radius: 12px;
+            margin-top: 14px;
+            padding-top: 18px;
+        }
+        QGroupBox::title {
+            subcontrol-origin: margin;
+            subcontrol-position: top left;
+            padding: 0 8px;
+            left: 14px;
+            background-color: %1;
+            color: %6;
+        }
+
+        /* Workspace Header Frame & Card Containers */
+        QFrame#workspaceHeader {
+            background-color: %2;
+            border: 1px solid %4;
+            border-radius: 12px;
+            padding: 16px 20px;
+        }
+        QLabel#workspaceTitle {
+            font-size: 18px;
+            font-weight: 600;
+            color: %6;
+        }
+        QLabel#workspaceSubtitle {
+            font-size: 13px;
+            color: %7;
+        }
+        QFrame#cardFrame {
+            background-color: %2;
+            border: 1px solid %4;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
         QDockWidget {
-            titlebar-close-icon: url(close.png);
-            titlebar-normal-icon: url(undock.png);
             border: 1px solid %4;
         }
         QDockWidget::title {
             background: %2;
-            padding-left: 10px;
-            padding-top: 4px;
+            padding-left: 12px;
+            padding-top: 6px;
             border-bottom: 1px solid %4;
             font-weight: 600;
+            font-size: 13px;
         }
         QScrollBar:vertical {
             border: none;
@@ -174,11 +358,11 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         }
         QScrollBar::handle:vertical {
             background: %4;
-            min-height: 20px;
+            min-height: 24px;
             border-radius: 4px;
         }
         QScrollBar::handle:vertical:hover {
-            background: %7;
+            background: %5;
         }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
             height: 0px;
@@ -192,11 +376,11 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         }
         QScrollBar::handle:horizontal {
             background: %4;
-            min-width: 20px;
+            min-width: 24px;
             border-radius: 4px;
         }
         QScrollBar::handle:horizontal:hover {
-            background: %7;
+            background: %5;
         }
         QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
             width: 0px;
@@ -204,21 +388,31 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         QFrame#infoCard {
             background-color: %2;
             border: 1px solid %4;
-            border-radius: %11px;
+            border-radius: 12px;
+            padding: 16px;
+        }
+        QFrame#infoCard:hover {
+            border-color: %5;
+            background-color: %3;
         }
         QLabel#infoCardTitle {
             color: %7;
-            font-size: %14px;
+            font-size: 12px;
             font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
         QLabel#infoCardValue {
             color: %6;
-            font-size: %15px;
-            font-weight: 600;
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Consolas', monospace;
+            margin-top: 4px;
         }
         QLabel#infoCardSubtitle {
             color: %7;
-            font-size: %16px;
+            font-size: 11px;
+            margin-top: 2px;
         }
     )")
         .arg(QString::fromStdString(c.background))     // %1

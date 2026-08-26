@@ -26,6 +26,8 @@ target_link_libraries(nexus_ui_devtools
         NexusAI::Commands
         NexusAI::Config
         NexusAI::Diagnostics
+        NexusAI::Events
+        NexusAI::Plugins
         NexusAI::UiShell
         NexusAI::UiWidgets
     PRIVATE

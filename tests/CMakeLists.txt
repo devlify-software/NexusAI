@@ -20,6 +20,7 @@ add_executable(nexus_core_tests
     core/SecurityPolicyManagerTest.cpp
     core/WorkflowEngineTest.cpp
     core/StringUtilsTest.cpp
+    core/AutoStartManagerTest.cpp
 )
 
 target_link_libraries(nexus_core_tests

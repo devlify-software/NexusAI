@@ -18,6 +18,7 @@ target_link_libraries(NexusAI
         Qt6::Core
         Qt6::Widgets
         NexusAI::AI
+        NexusAI::Voice
         NexusAI::Database
         NexusAI::Events
         NexusAI::Logging
@@ -38,6 +39,14 @@ target_link_libraries(NexusAI
         NexusAI::UiProfile
         NexusAI::UiSettings
         nexus_ui_models
+        nexus_ui_plugins
+        nexus_ui_security
+        nexus_ui_automation
+        nexus_ui_agents
+        nexus_ui_knowledge
+        nexus_ui_media
+        nexus_ui_explorer
+        nexus_ui_help
         NexusAI::Scheduler
         NexusAI::Plugins
         NexusAI::Security

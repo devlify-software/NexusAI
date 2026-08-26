@@ -1,4 +1,5 @@
 add_library(nexus_ui_models STATIC
+    include/nexus/ui/models/ModelsWorkspace.hpp
     src/ModelsWorkspace.cpp
 )
 
@@ -11,6 +12,7 @@ target_link_libraries(nexus_ui_models PUBLIC
     Qt6::Core
     Qt6::Gui
     Qt6::Widgets
+    NexusAI::UiWidgets
     nexus_ai
     nexus_compiler_options
 )

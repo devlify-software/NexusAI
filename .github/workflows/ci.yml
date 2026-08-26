@@ -1,4 +1,4 @@
-name: NexusAI CI/CD & Build Matrix
+name: NexusAI Cross-Platform Native CI/CD Matrix
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
 
 jobs:
   build-linux:
-    name: Build & Package (Linux Ubuntu/Debian)
+    name: Build & Package (Linux x86_64)
     runs-on: ubuntu-latest
 
     steps:
@@ -20,21 +20,18 @@ jobs:
       - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ qt6-base-dev libgtest-dev nlohmann-json3-dev libspdlog-dev libsqlite3-dev cpack
+          sudo apt-get install -y cmake g++ qt6-base-dev libgtest-dev nlohmann-json3-dev libspdlog-dev libsqlite3-dev cpack desktop-file-utils
 
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DNEXUS_BUILD_TESTS=ON
 
       - name: Build Project
-        run: cmake --build build --config Release
+        run: cmake --build build --config Release -j$(nproc)
 
-      - name: Run Test Suite
-        run: |
-          ./build/bin/nexus_core_tests
-          ./build/bin/nexus_ui_tests
-          ./build/bin/nexus_coreqt_tests
+      - name: Run Full Test Suite
+        run: ctest --test-dir build --output-on-failure
 
-      - name: Generate .deb & .tar.gz Packages
+      - name: Generate Linux Packages (.deb & .tar.gz)
         run: |
           cd build
           cpack -G "DEB;TGZ"
@@ -45,42 +42,89 @@ jobs:
           name: nexusai-linux-deb
           path: build/*.deb
 
-      - name: Upload Portable Linux Archive Artifact
+      - name: Upload Portable Linux Archive
         uses: actions/upload-artifact@v4
         with:
           name: nexusai-linux-tarball
           path: build/*.tar.gz
 
   build-windows:
-    name: Build & Package (Windows x64)
+    name: Build & Package (Windows MSVC x64)
     runs-on: windows-latest
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup MSVC & CMake
-        uses: cmake-pp/setup-cmake@v3
-
-      - name: Install Qt6 on Windows
+      - name: Install Qt6
         uses: jurplel/install-qt@v3
         with:
-          version: '6.5.0'
+          version: '6.5.3'
           host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2019_64'
 
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DNEXUS_BUILD_TESTS=OFF
 
-      - name: Build Windows Binary
+      - name: Build Windows Executable
         run: cmake --build build --config Release
 
-      - name: Package Windows ZIP Artifact
+      - name: Run windeployqt
+        run: |
+          $env:PATH = "$env:Qt6_DIR\bin;" + $env:PATH
+          windeployqt --release --no-compiler-runtime build/bin/NexusAI.exe
+
+      - name: Package Windows Installer
         run: |
           cd build
-          cpack -G ZIP
+          cpack -G "NSIS;ZIP"
 
-      - name: Upload Windows Artifact
+      - name: Upload Windows Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: nexusai-windows-x64
-          path: build/*.zip
+          name: nexusai-windows-installer
+          path: |
+            build/*.exe
+            build/*.zip
+
+  build-macos:
+    name: Build & Package (macOS Apple Silicon & Intel)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          brew update
+          brew install qt@6 cmake nlohmann-json spdlog sqlite3
+
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH=$(brew --prefix qt@6) \
+            -DNEXUS_BUILD_TESTS=OFF
+
+      - name: Build macOS App Bundle
+        run: cmake --build build --config Release
+
+      - name: Run macdeployqt
+        run: |
+          PATH="$(brew --prefix qt@6)/bin:$PATH"
+          macdeployqt build/bin/NexusAI.app -dmg
+
+      - name: Package macOS DMG / ZIP via CPack
+        run: |
+          cd build
+          cpack -G "DragNDrop;TGZ"
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexusai-macos-dmg
+          path: |
+            build/*.dmg
+            build/bin/NexusAI.app

@@ -3,8 +3,16 @@
 #include "MainWindow.hpp"
 
 #include "nexus/ui/widgets/ErrorDialog.hpp"
+#include "nexus/ui/widgets/PermissionConfirmationDialog.hpp"
+#include "nexus/core/ai/AgentMemoryStore.hpp"
+#include "nexus/core/voice/VoiceEngine.hpp"
+#include "nexus/core/security/PermissionManager.hpp"
+#include "nexus/core/config/RenderingOptimizer.hpp"
 
 #include <iostream>
+
+#include "nexus/core/diagnostics/CrashHandler.hpp"
+#include "nexus/ui/widgets/OnboardingWizard.hpp"
 
 namespace nexus::app {
 
@@ -22,6 +30,9 @@ core::logging::LogLevel parseLogLevel(const std::string& value) {
 } // namespace
 
 Application::Application(int& argc, char** argv) : qtApp_(argc, argv) {
+    core::diagnostics::CrashHandler::install();
+    QGuiApplication::setHighDpiScaleFactorRoundingPolicy(
+        Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QApplication::setApplicationName("NexusAI");
     QApplication::setApplicationVersion("0.1.0");
     QApplication::setOrganizationName("NexusAI");
@@ -81,6 +92,9 @@ void Application::bootstrap() {
     theme_ = std::make_shared<core::theme::ThemeManager>(config_);
     container_->registerSingleton<core::theme::ThemeManager>(theme_);
 
+    renderingOptimizer_ = std::make_shared<core::config::RenderingOptimizer>(config_);
+    container_->registerSingleton<core::config::RenderingOptimizer>(renderingOptimizer_);
+
     localization_ = std::make_shared<core::i18n::LocalizationManager>(config_);
     container_->registerSingleton<core::i18n::LocalizationManager>(localization_);
 
@@ -110,10 +124,45 @@ void Application::bootstrap() {
     container_->registerSingleton<core::scheduler::TaskScheduler>(scheduler_);
 
     pluginManager_ = std::make_shared<core::plugins::PluginManager>();
+    
+    class BuiltinCorePlugin : public core::plugins::IPlugin {
+    public:
+        BuiltinCorePlugin(std::string name, std::string ver) : name_(std::move(name)), ver_(std::move(ver)) {}
+        std::string name() const override { return name_; }
+        std::string version() const override { return ver_; }
+        bool initialize() override { return true; }
+        void shutdown() override {}
+    private:
+        std::string name_;
+        std::string ver_;
+    };
+
+    pluginManager_->registerPlugin(std::make_shared<BuiltinCorePlugin>("Git Integration Engine", "1.2.0"));
+    pluginManager_->registerPlugin(std::make_shared<BuiltinCorePlugin>("Terminal Command Sandbox", "1.0.0"));
+    pluginManager_->registerPlugin(std::make_shared<BuiltinCorePlugin>("Code Formatter & Linter", "2.1.0"));
+    pluginManager_->registerPlugin(std::make_shared<BuiltinCorePlugin>("System Hardware Diagnostics", "1.4.2"));
+
     container_->registerSingleton<core::plugins::PluginManager>(pluginManager_);
 
     security_ = std::make_shared<core::security::SecurityPolicyManager>();
     container_->registerSingleton<core::security::SecurityPolicyManager>(security_);
+
+    permissionManager_ = std::make_shared<core::security::PermissionManager>(config_);
+    container_->registerSingleton<core::security::PermissionManager>(permissionManager_);
+
+    permissionManager_->setPromptCallback([](
+        const QString& agentId,
+        core::security::PermissionScope scope,
+        const QString& targetDetails,
+        std::function<void(core::security::PermissionMode selectedMode)> responseHandler
+    ) {
+        ui::widgets::PermissionConfirmationDialog dialog(agentId, scope, targetDetails, false, nullptr);
+        if (dialog.exec() == QDialog::Accepted || dialog.result() == QDialog::Accepted) {
+            responseHandler(dialog.selectedMode());
+        } else {
+            responseHandler(core::security::PermissionMode::Deny);
+        }
+    });
 
     workflowEngine_ = std::make_shared<core::automation::WorkflowEngine>(eventBus_);
     container_->registerSingleton<core::automation::WorkflowEngine>(workflowEngine_);
@@ -124,19 +173,36 @@ void Application::bootstrap() {
     httpClient_ = std::make_shared<core::network::HttpClientManager>();
     container_->registerSingleton<core::network::HttpClientManager>(httpClient_);
 
-    logger_->info("Full Core Infrastructure: Database, EventBus, AIEngine, Scheduler, PluginManager, Security, Automation, Filesystem & Network Services initialized");
+    auto memoryStore = std::make_shared<core::ai::AgentMemoryStore>(db_);
+    auto voiceEngine = std::make_shared<core::voice::VoiceEngine>(aiEngine_, nullptr, commands_, config_);
+
+    logger_->info("Full Core Infrastructure: Database, EventBus, AIEngine, VoiceEngine, AgentMemoryStore, PermissionManager, RenderingOptimizer, Scheduler, PluginManager, Security, Automation, Filesystem & Network Services initialized");
     logger_->info("Service container initialized");
     logger_->info("Locale: " + localization_->currentLocale().toStdString());
 
     // 4. Main window.
     mainWindow_ = std::make_unique<MainWindow>(config_, theme_, commands_, notifications_,
-                                              localization_, profile_, chatStore_, aiEngine_);
+                                              localization_, profile_, chatStore_, aiEngine_,
+                                              pluginManager_, security_, workflowEngine_,
+                                              voiceEngine, memoryStore, permissionManager_,
+                                              renderingOptimizer_);
     logger_->info("Main window constructed");
 }
 
 int Application::run() {
     logger_->info("Entering Qt event loop");
-    mainWindow_->show();
+    const QStringList args = QCoreApplication::arguments();
+    const bool startMinimized = args.contains("--minimized") || args.contains("--background");
+    if (!startMinimized) {
+        mainWindow_->show();
+        const bool firstRunDone = config_ ? config_->get<bool>("app.first_run_completed", false) : false;
+        if (!firstRunDone) {
+            ui::widgets::OnboardingWizard wizard(theme_, config_, mainWindow_.get());
+            wizard.exec();
+        }
+    } else {
+        logger_->info("Started in background mode (minimized to system tray)");
+    }
     return QApplication::exec();
 }
 
