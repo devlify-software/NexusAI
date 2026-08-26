@@ -22,6 +22,7 @@
 #include "nexus/ui/widgets/AboutDialog.hpp"
 #include "nexus/ui/profile/ProfilePanel.hpp"
 #include "nexus/ui/settings/SettingsWorkspace.hpp"
+#include "nexus/ui/models/ModelsWorkspace.hpp"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -126,6 +127,8 @@ void MainWindow::buildUi() {
             connect(settingsPage, &ui::settings::SettingsWorkspace::openProfilePanelRequested,
                    this, [this]() { panelManager_->togglePanel("profile"); });
             centralStack_->addWidget(settingsPage);
+        } else if (item.id == "models") {
+            centralStack_->addWidget(new ui::models::ModelsWorkspace(aiEngine_, this));
         } else {
             centralStack_->addWidget(buildPlaceholderPage(item));
         }

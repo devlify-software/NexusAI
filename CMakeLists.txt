@@ -74,6 +74,7 @@ add_subdirectory(ui/devtools)
 add_subdirectory(ui/notifications)
 add_subdirectory(ui/profile)
 add_subdirectory(ui/settings)
+add_subdirectory(ui/models)
 add_subdirectory(app)
 
 if(NEXUS_BUILD_TESTS)

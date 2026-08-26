@@ -37,6 +37,7 @@ target_link_libraries(NexusAI
         NexusAI::Profile
         NexusAI::UiProfile
         NexusAI::UiSettings
+        nexus_ui_models
         NexusAI::Scheduler
         NexusAI::Plugins
         NexusAI::Security
