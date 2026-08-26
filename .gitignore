@@ -1,0 +1,44 @@
+# Build directories
+/build/
+/bin/
+/lib/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.deb
+*.tar.gz
+*.zip
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+compile_commands.json
+*.cmake.tmp
+
+# Qt generated files
+*_autogen/
+.qmake.stash
+
+# Local application state & logs
+/logs/
+/data/
+/config/config.json
+*.db
+*.log
+*.tmp*
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Temporary brain & artifacts
+.gemini/
+.antigravity/

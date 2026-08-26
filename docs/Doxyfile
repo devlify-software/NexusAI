@@ -1,0 +1,11 @@
+PROJECT_NAME           = "NexusAI"
+PROJECT_BRIEF          = "Enterprise cross-platform AI desktop assistant"
+OUTPUT_DIRECTORY       = docs/generated
+INPUT                  = core app
+RECURSIVE              = YES
+FILE_PATTERNS          = *.hpp *.cpp
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+USE_MDFILE_AS_MAINPAGE = README.md

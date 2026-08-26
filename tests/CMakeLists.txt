@@ -1,0 +1,57 @@
+add_executable(nexus_core_tests
+    core/AIEngineTest.cpp
+    core/DatabaseTest.cpp
+    core/EventBusTest.cpp
+    core/LoggerTest.cpp
+    core/ConfigurationManagerTest.cpp
+    core/ServiceContainerTest.cpp
+    core/CommandRegistryTest.cpp
+    core/ThemeManagerTest.cpp
+    core/ConversationStoreTest.cpp
+    core/MarkdownUtilsTest.cpp
+    core/AnsiUtilsTest.cpp
+    core/ProcessMetricsTest.cpp
+    core/SystemInfoTest.cpp
+    core/NotificationCenterTest.cpp
+    core/InitialsTest.cpp
+    core/ProfileManagerTest.cpp
+    core/SchedulerTest.cpp
+    core/PluginManagerTest.cpp
+    core/SecurityPolicyManagerTest.cpp
+    core/WorkflowEngineTest.cpp
+    core/StringUtilsTest.cpp
+)
+
+target_link_libraries(nexus_core_tests
+    PRIVATE
+        NexusAI::AI
+        NexusAI::Database
+        NexusAI::Events
+        NexusAI::Logging
+        NexusAI::Config
+        NexusAI::DI
+        NexusAI::Commands
+        NexusAI::Theme
+        NexusAI::Chat
+        NexusAI::Terminal
+        NexusAI::Diagnostics
+        NexusAI::Notifications
+        NexusAI::Profile
+        NexusAI::Scheduler
+        NexusAI::Plugins
+        NexusAI::Security
+        NexusAI::Automation
+        NexusAI::Filesystem
+        NexusAI::Network
+        NexusAI::Utils
+        GTest::gtest
+        GTest::gtest_main
+        Qt6::Test
+        nexus_compiler_options
+)
+
+include(GoogleTest)
+gtest_discover_tests(nexus_core_tests)
+
+add_subdirectory(ui)
+add_subdirectory(coreqt)

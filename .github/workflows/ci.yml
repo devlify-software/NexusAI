@@ -1,0 +1,86 @@
+name: NexusAI CI/CD & Build Matrix
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  release:
+    types: [ created ]
+
+jobs:
+  build-linux:
+    name: Build & Package (Linux Ubuntu/Debian)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ qt6-base-dev libgtest-dev nlohmann-json3-dev libspdlog-dev libsqlite3-dev cpack
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DNEXUS_BUILD_TESTS=ON
+
+      - name: Build Project
+        run: cmake --build build --config Release
+
+      - name: Run Test Suite
+        run: |
+          ./build/bin/nexus_core_tests
+          ./build/bin/nexus_ui_tests
+          ./build/bin/nexus_coreqt_tests
+
+      - name: Generate .deb & .tar.gz Packages
+        run: |
+          cd build
+          cpack -G "DEB;TGZ"
+
+      - name: Upload Debian Package Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexusai-linux-deb
+          path: build/*.deb
+
+      - name: Upload Portable Linux Archive Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexusai-linux-tarball
+          path: build/*.tar.gz
+
+  build-windows:
+    name: Build & Package (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC & CMake
+        uses: cmake-pp/setup-cmake@v3
+
+      - name: Install Qt6 on Windows
+        uses: jurplel/install-qt@v3
+        with:
+          version: '6.5.0'
+          host: 'windows'
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DNEXUS_BUILD_TESTS=OFF
+
+      - name: Build Windows Binary
+        run: cmake --build build --config Release
+
+      - name: Package Windows ZIP Artifact
+        run: |
+          cd build
+          cpack -G ZIP
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexusai-windows-x64
+          path: build/*.zip

@@ -1,0 +1,19 @@
+add_library(nexus_config STATIC
+    src/ConfigurationManager.cpp
+)
+
+add_library(NexusAI::Config ALIAS nexus_config)
+
+target_include_directories(nexus_config
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+)
+
+target_link_libraries(nexus_config
+    PUBLIC
+        nlohmann_json::nlohmann_json
+        NexusAI::Logging
+    PRIVATE
+        nexus_compiler_options
+)
