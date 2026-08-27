@@ -1,5 +1,7 @@
 #include "nexus/ui/chat/ChatWorkspace.hpp"
 
+#include <QProcess>
+
 #include "nexus/core/ai/AIEngine.hpp"
 #include "nexus/core/chat/ConversationStore.hpp"
 #include "nexus/core/chat/MarkdownUtils.hpp"
@@ -112,6 +114,7 @@ ChatWorkspace::ChatWorkspace(std::shared_ptr<core::chat::ConversationStore> stor
                            "Good day, sir. Systems operational. All core AI modules, security policies, and automation workflows are online and ready for your command.");
         refreshConversationList();
         selectConversation(conversation.id);
+        QProcess::startDetached("spd-say", QStringList{"Good day, sir. Systems operational. All core AI modules are online and ready for your command."});
     });
 
     regenerateButton_ = new QPushButton(tr("Regenerate"), rightPane);

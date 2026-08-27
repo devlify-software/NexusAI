@@ -14,6 +14,7 @@
 
 #include <QThreadPool>
 #include <QtConcurrent>
+#include <QProcess>
 
 #include <cmath>
 #include <iostream>
@@ -212,6 +213,11 @@ void VoiceEngine::speakText(const QString& text) {
 
     setState(VoiceState::Speaking);
     emit spokenResponseStarted(text);
+
+    // Sanitize and dispatch system TTS audio synthesis out loud
+    QString cleanText = text;
+    cleanText.remove('"').remove('\'').remove('`').remove('\n');
+    QProcess::startDetached("spd-say", QStringList{cleanText.left(300)});
 
 #if HAS_QT_MULTIMEDIA
     const QAudioDevice outputDevice = QMediaDevices::defaultAudioOutput();

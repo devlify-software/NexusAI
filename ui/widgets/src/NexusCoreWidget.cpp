@@ -4,6 +4,7 @@
 #include <QPainterPath>
 #include <QGraphicsDropShadowEffect>
 #include <QStyle>
+#include <QProcess>
 #include <cmath>
 
 namespace nexus::ui::widgets {
@@ -61,14 +62,15 @@ NexusCoreWidget::NexusCoreWidget(QWidget* parent)
     quickBtnRow->setSpacing(10);
     quickBtnRow->setAlignment(Qt::AlignCenter);
 
-    auto makeQuickBtn = [this](const QString& label, const QString& actionId) {
+    auto makeQuickBtn = [this](const QString& label, const QString& actionId, const QString& spokenVoiceText) {
         auto* btn = new QPushButton(label, this);
         btn->setCursor(Qt::PointingHandCursor);
         btn->setStyleSheet(
             "QPushButton { background: rgba(4, 9, 20, 0.8); color: #7DD3FC; border: 1px solid #1B3B60; "
             "border-radius: 4px; font-size: 11px; font-weight: 700; padding: 5px 12px; font-family: 'Consolas', monospace; }"
             "QPushButton:hover { background: rgba(0, 240, 255, 0.15); color: #00F0FF; border-color: #00F0FF; }");
-        connect(btn, &QPushButton::clicked, this, [this, actionId]() {
+        connect(btn, &QPushButton::clicked, this, [this, actionId, spokenVoiceText]() {
+            QProcess::startDetached("spd-say", QStringList{spokenVoiceText});
             if (actionId == "chat") emit navigateRequested("ai-chat");
             else if (actionId == "terminal") emit navigateRequested("terminal");
             else if (actionId == "security") emit navigateRequested("security");
@@ -81,10 +83,10 @@ NexusCoreWidget::NexusCoreWidget(QWidget* parent)
         return btn;
     };
 
-    quickBtnRow->addWidget(makeQuickBtn("[DIAGNOSTICS PROTOCOL]", "diagnostics"));
-    quickBtnRow->addWidget(makeQuickBtn("[SECURITY MATRIX]", "security"));
-    quickBtnRow->addWidget(makeQuickBtn("[NEXUS CHAT MATRIX]", "chat"));
-    quickBtnRow->addWidget(makeQuickBtn("[TERMINAL MATRIX]", "terminal"));
+    quickBtnRow->addWidget(makeQuickBtn("[DIAGNOSTICS PROTOCOL]", "diagnostics", "Running full system diagnostics. All two hundred seventy four modules nominal, sir."));
+    quickBtnRow->addWidget(makeQuickBtn("[SECURITY MATRIX]", "security", "Quantum security matrix active. System keyring locked."));
+    quickBtnRow->addWidget(makeQuickBtn("[NEXUS CHAT MATRIX]", "chat", "Opening Nexus AI Neural Engine. At your service, sir."));
+    quickBtnRow->addWidget(makeQuickBtn("[TERMINAL MATRIX]", "terminal", "Initializing terminal matrix console."));
 
     mainLayout->addWidget(inputContainer);
     mainLayout->addLayout(quickBtnRow);
@@ -104,6 +106,8 @@ void NexusCoreWidget::onCommandSubmitted() {
     commandInput_->clear();
     systemTelemetryLabel_->setText("COMMAND DISPATCHED: " + cmd.toUpper() + " // PROCESSING");
     systemTelemetryLabel_->setStyleSheet("font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #F59E0B; background: transparent; font-family: 'Consolas', monospace;");
+
+    QProcess::startDetached("spd-say", QStringList{"Command " + cmd + " dispatched, sir."});
     emit commandExecuted(cmd);
 
     const QString lowerCmd = cmd.toLower();

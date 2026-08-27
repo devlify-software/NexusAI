@@ -8,6 +8,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QProcess>
 #include <QPushButton>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -257,15 +258,20 @@ void FloatingVoiceWidget::mousePressEvent(QMouseEvent* event) {
             bool nextListening = (state_ != State::Listening);
             setListening(nextListening);
             emit voiceToggleRequested(nextListening);
+            QProcess::startDetached("spd-say", QStringList{nextListening ? "Listening for your command, sir." : "Nexus voice standby."});
         } else {
             if (state_ == State::Standby) {
                 setState(State::Listening);
+                QProcess::startDetached("spd-say", QStringList{"Listening for your voice command, sir."});
             } else if (state_ == State::Listening) {
                 setState(State::Thinking);
+                QProcess::startDetached("spd-say", QStringList{"Processing neural reasoning, sir."});
             } else if (state_ == State::Thinking) {
                 setState(State::Speaking);
+                QProcess::startDetached("spd-say", QStringList{"Nexus speech synthesis active, sir."});
             } else {
                 setState(State::Standby);
+                QProcess::startDetached("spd-say", QStringList{"Nexus in standby mode, sir."});
             }
         }
         event->accept();
