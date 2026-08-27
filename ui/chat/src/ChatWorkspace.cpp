@@ -102,6 +102,18 @@ ChatWorkspace::ChatWorkspace(std::shared_ptr<core::chat::ConversationStore> stor
     providerComboBox_->setToolTip(tr("Select AI Provider (Ollama / OpenAI / MockAI)"));
     modelComboBox_->setToolTip(tr("Select Model"));
 
+    auto* jarvisModeBtn = new QPushButton(tr("J.A.R.V.I.S. Mode"), rightPane);
+    jarvisModeBtn->setToolTip(tr("Activate JARVIS AI Interactive Personality"));
+    jarvisModeBtn->setStyleSheet("QPushButton { background-color: rgba(0, 240, 255, 0.15); color: #00F0FF; border: 1px solid #00F0FF; font-weight: 700; border-radius: 4px; padding: 4px 10px; }"
+                                 "QPushButton:hover { background-color: #00F0FF; color: #040914; }");
+    connect(jarvisModeBtn, &QPushButton::clicked, this, [this]() {
+        auto conversation = store_->createConversation("J.A.R.V.I.S. Interactive AI");
+        store_->addMessage(conversation.id, "assistant",
+                           "Good day, sir. Systems operational. All core AI modules, security policies, and automation workflows are online and ready for your command.");
+        refreshConversationList();
+        selectConversation(conversation.id);
+    });
+
     regenerateButton_ = new QPushButton(tr("Regenerate"), rightPane);
     stopButton_ = new QPushButton(tr("Stop"), rightPane);
     stopButton_->setEnabled(false);
@@ -113,6 +125,7 @@ ChatWorkspace::ChatWorkspace(std::shared_ptr<core::chat::ConversationStore> stor
 
     toolbar->addWidget(conversationTitleLabel_);
     toolbar->addStretch(1);
+    toolbar->addWidget(jarvisModeBtn);
     toolbar->addWidget(providerComboBox_);
     toolbar->addWidget(modelComboBox_);
     toolbar->addWidget(regenerateButton_);
@@ -351,7 +364,11 @@ void ChatWorkspace::onSend() {
     refreshTranscript();
 
     core::ai::CompletionRequest req;
-    req.prompt = text.toStdString();
+    if (conversationTitleLabel_->text().contains("J.A.R.V.I.S", Qt::CaseInsensitive)) {
+        req.prompt = "System Instruction: You are J.A.R.V.I.S., the advanced, polite, highly capable AI desktop assistant. Address the user respectfully as 'sir' or 'ma'am' and respond with expert intelligence:\n\n" + text.toStdString();
+    } else {
+        req.prompt = text.toStdString();
+    }
     if (modelComboBox_ && modelComboBox_->count() > 0) {
         req.model = modelComboBox_->currentText().toStdString();
     }

@@ -253,9 +253,21 @@ void FloatingVoiceWidget::drawArcReactor(QPainter& painter, const QPointF& cente
 void FloatingVoiceWidget::mousePressEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
         dragPosition_ = event->globalPosition().toPoint() - frameGeometry().topLeft();
-        bool nextListening = (state_ != State::Listening);
-        setListening(nextListening);
-        emit voiceToggleRequested(nextListening);
+        if (voiceEngine_) {
+            bool nextListening = (state_ != State::Listening);
+            setListening(nextListening);
+            emit voiceToggleRequested(nextListening);
+        } else {
+            if (state_ == State::Standby) {
+                setState(State::Listening);
+            } else if (state_ == State::Listening) {
+                setState(State::Thinking);
+            } else if (state_ == State::Thinking) {
+                setState(State::Speaking);
+            } else {
+                setState(State::Standby);
+            }
+        }
         event->accept();
     }
 }
