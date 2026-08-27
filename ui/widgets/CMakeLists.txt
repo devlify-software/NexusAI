@@ -16,6 +16,7 @@ add_library(nexus_ui_widgets STATIC
     src/SkeletonLoaderWidget.cpp
     src/OnboardingWizard.cpp
     src/LegalAttributionDialog.cpp
+    src/NexusCoreWidget.cpp
     include/nexus/ui/widgets/BadgeWidget.hpp
     include/nexus/ui/widgets/Breadcrumb.hpp
     include/nexus/ui/widgets/EmptyStateWidget.hpp
@@ -31,6 +32,7 @@ add_library(nexus_ui_widgets STATIC
     include/nexus/ui/widgets/SkeletonLoaderWidget.hpp
     include/nexus/ui/widgets/OnboardingWizard.hpp
     include/nexus/ui/widgets/LegalAttributionDialog.hpp
+    include/nexus/ui/widgets/NexusCoreWidget.hpp
 )
 
 add_library(NexusAI::UiWidgets ALIAS nexus_ui_widgets)

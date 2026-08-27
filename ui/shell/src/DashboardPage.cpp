@@ -17,6 +17,8 @@
 #include <QVBoxLayout>
 #include <set>
 
+#include "nexus/ui/widgets/NexusCoreWidget.hpp"
+
 namespace nexus::ui::shell {
 
 using core::theme::ThemeMode;
@@ -55,6 +57,10 @@ DashboardPage::DashboardPage(std::shared_ptr<core::config::ConfigurationManager>
     auto* layout = new QVBoxLayout(content);
     layout->setContentsMargins(28, 28, 28, 28);
     layout->setSpacing(24);
+
+    auto* nexusCore = new ui::widgets::NexusCoreWidget(content);
+    connect(nexusCore, &ui::widgets::NexusCoreWidget::navigateRequested, this, &DashboardPage::navigateRequested);
+    layout->addWidget(nexusCore);
 
     layout->addWidget(buildHeaderSection());
     layout->addWidget(buildHeadlineCardsSection());
