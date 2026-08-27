@@ -200,7 +200,7 @@ void AutomationWorkspace::triggerSelectedRule() {
         workflowEngine_->executeRule(id.toStdString(), payload.toStdString());
     }
 
-    executionLog_->append(QString("[%1] 🚀 FIRED RULE [%2] (%3)\n    Payload: %4")
+    executionLog_->append(QString("[%1] FIRED RULE [%2] (%3)\n    Payload: %4")
                              .arg(QDateTime::currentDateTime().toString("hh:mm:ss"))
                              .arg(id)
                              .arg(name)

@@ -8,6 +8,7 @@
 #include <vector>
 #include <cstdint>
 #include <memory>
+#include <utility>
 
 namespace nexus::core::events {
 

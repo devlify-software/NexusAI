@@ -43,7 +43,8 @@ TEST_F(SidebarTest, ToggleCollapsedFlipsState) {
 }
 
 TEST_F(SidebarTest, ItemActivationEmitsSignalWithCorrectId) {
-    sidebar.setItems({{"dashboard", "Dashboard"}, {"terminal", "Terminal"}});
+    sidebar.setItems(
+        {{"dashboard", "Dashboard", QStyle::SP_DesktopIcon}, {"terminal", "Terminal", QStyle::SP_CommandLink}});
 
     QSignalSpy spy(&sidebar, &Sidebar::itemActivated);
     sidebar.selectItem("terminal");

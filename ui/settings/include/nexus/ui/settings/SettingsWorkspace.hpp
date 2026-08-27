@@ -20,6 +20,10 @@ class NotificationCenter;
 namespace nexus::core::ai {
 class AIEngine;
 }
+namespace nexus::core::database {
+class BackupManager;
+struct BackupRecord;
+}
 
 QT_BEGIN_NAMESPACE
 class QLineEdit;
@@ -28,6 +32,7 @@ class QComboBox;
 class QSlider;
 class QLabel;
 class QCheckBox;
+class QTableWidget;
 QT_END_NAMESPACE
 
 namespace nexus::ui::settings {
@@ -48,6 +53,7 @@ public:
                      std::shared_ptr<core::notifications::NotificationCenter> notifications,
                      std::shared_ptr<core::ai::AIEngine> aiEngine = nullptr,
                      std::shared_ptr<core::config::ConfigurationManager> config = nullptr,
+                     std::shared_ptr<core::database::BackupManager> backupManager = nullptr,
                      QWidget* parent = nullptr);
 
 signals:
@@ -74,6 +80,8 @@ private:
     QGroupBox* buildSystemSection();
     QGroupBox* buildProfileSection();
     QGroupBox* buildDiagnosticsSection();
+    QGroupBox* buildBackupSection();
+    void refreshBackupTable();
     void applyFilter(const QString& query);
 
     std::shared_ptr<core::theme::ThemeManager> theme_;
@@ -81,6 +89,7 @@ private:
     std::shared_ptr<core::notifications::NotificationCenter> notifications_;
     std::shared_ptr<core::ai::AIEngine> aiEngine_;
     std::shared_ptr<core::config::ConfigurationManager> config_;
+    std::shared_ptr<core::database::BackupManager> backupManager_;
 
     bool syncingFromExternalChange_ = false;
 
@@ -92,6 +101,8 @@ private:
     QGroupBox* systemGroup_ = nullptr;
     QGroupBox* profileGroup_ = nullptr;
     QGroupBox* diagnosticsGroup_ = nullptr;
+    QGroupBox* backupGroup_ = nullptr;
+    QTableWidget* backupTable_ = nullptr;
 
     QComboBox* themeCombo_ = nullptr;
     QSlider* fontScaleSlider_ = nullptr;

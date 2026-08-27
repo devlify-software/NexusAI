@@ -37,7 +37,7 @@ constexpr int kAutoDismissMs = 5000;
 ToastOverlay::ToastOverlay(std::shared_ptr<core::notifications::NotificationCenter> center,
                            QWidget* parent)
     : QWidget(parent), center_(std::move(center)) {
-    setAttribute(Qt::WA_TransparentForMouseEvents, false);
+    setAttribute(Qt::WA_TransparentForMouseEvents, true);
     setAutoFillBackground(false);
 
     if (parent != nullptr) {
@@ -64,6 +64,7 @@ void ToastOverlay::onNotificationPosted(Notification notification) {
 
 void ToastOverlay::showToast(const Notification& notification) {
     auto* toast = new QFrame(this);
+    toast->setAttribute(Qt::WA_TransparentForMouseEvents, false);
     toast->setObjectName("toast");
     toast->setFixedWidth(kToastWidth);
     toast->setStyleSheet(QString("QFrame#toast { background-color: %1; border-radius: 8px; }"

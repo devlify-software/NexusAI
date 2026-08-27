@@ -21,6 +21,8 @@ add_executable(nexus_core_tests
     core/WorkflowEngineTest.cpp
     core/StringUtilsTest.cpp
     core/AutoStartManagerTest.cpp
+    core/ReminderStoreTest.cpp
+    core/MemoryFactStoreTest.cpp
 )
 
 target_link_libraries(nexus_core_tests
@@ -39,6 +41,7 @@ target_link_libraries(nexus_core_tests
         NexusAI::Notifications
         NexusAI::Profile
         NexusAI::Scheduler
+        NexusAI::Reminders
         NexusAI::Plugins
         NexusAI::Security
         NexusAI::Automation

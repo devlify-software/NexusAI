@@ -78,6 +78,9 @@ class VoiceEngine;
 namespace nexus::core::ai {
 class AgentMemoryStore;
 }
+namespace nexus::core::database {
+class BackupManager;
+}
 
 namespace nexus::app {
 
@@ -102,6 +105,7 @@ public:
               std::shared_ptr<core::ai::AgentMemoryStore> memoryStore = nullptr,
               std::shared_ptr<core::security::PermissionManager> permissionManager = nullptr,
               std::shared_ptr<core::config::RenderingOptimizer> renderingOptimizer = nullptr,
+              std::shared_ptr<core::database::BackupManager> backupManager = nullptr,
               QWidget* parent = nullptr);
     ~MainWindow() override;
 
@@ -133,6 +137,7 @@ private:
     std::shared_ptr<core::ai::AgentMemoryStore> memoryStore_;
     std::shared_ptr<core::security::PermissionManager> permissionManager_;
     std::shared_ptr<core::config::RenderingOptimizer> renderingOptimizer_;
+    std::shared_ptr<core::database::BackupManager> backupManager_;
     std::unique_ptr<ui::shell::WindowStateStore> windowStateStore_;
     std::unique_ptr<ui::docking::PanelManager> panelManager_;
     std::unique_ptr<ui::shell::TrayManager> trayManager_;

@@ -58,7 +58,7 @@ QWidget* buildEventMonitorWidget(std::shared_ptr<core::events::EventBus> eventBu
         if (eventBus) {
             eventBus->publish(std::string("ping_test_event"));
         }
-        eventLog->append(QString("[%1] 📡 PUBLISHED EVENT: topic='system.ping' payload='{\"status\":\"ok\"}'")
+        eventLog->append(QString("[%1] PUBLISHED EVENT: topic='system.ping' payload='{\"status\":\"ok\"}'")
                              .arg(timeStr));
     });
 

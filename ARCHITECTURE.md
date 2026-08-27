@@ -106,11 +106,18 @@ just a view over it.
   handed to `QTextBrowser::setMarkdown()` on every change — Qt's own
   Markdown renderer handles code fences, bold/italic, etc.; there is no
   custom per-language syntax highlighter in this slice.
-- **No AI engine** — `onSend()` appends the user's message, then
-  `appendPlaceholderReply()` appends a message that says outright there's
-  no model connected. `onRegenerate()` replaces the last assistant message
-  with the same kind of placeholder (proving the "regenerate" mechanism
-  works end-to-end) rather than silently doing nothing.
+- **AI engine wired to sends** — `onSend()` appends the user's message,
+  then calls `AIEngine::generateAsync()` (a detached worker thread per
+  provider) and marshals the completion back to the UI thread via
+  `QMetaObject::invokeMethod` before touching `ConversationStore` or any
+  widget. A generation-id counter discards a reply that arrives after
+  Stop was pressed, after the conversation was deleted, or after another
+  send/regenerate superseded it — `ConversationNotFoundError` from the
+  store is caught for the same reason. There's no true mid-flight
+  cancellation: providers that shell out to `curl` via a blocking
+  `popen()` can't be killed through the current `IAIProvider` API, so
+  Stop means "ignore the result," not "cancel the request." `onRegenerate()`
+  goes through the same path with `replaceLast=true`.
 - **Drag-and-drop** — `ChatWorkspace` accepts drops of local file URLs
   onto the whole widget; dropped paths become pending attachments (shown
   as a chip label) attached to the next sent message.

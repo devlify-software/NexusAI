@@ -36,6 +36,18 @@ public:
                       bool recurring,
                       TaskCallback callback);
 
+    /// Schedules a one-shot callback to run at an absolute wall-clock time
+    /// (e.g. a reminder due at a specific date/time), rather than an
+    /// interval from now. If `when` has already passed, the callback runs
+    /// on the next worker tick instead of being dropped. Internally this
+    /// just computes the equivalent delay and defers to scheduleTask() —
+    /// ScheduledTask itself still tracks time via steady_clock, which
+    /// isn't affected by wall-clock/system-time changes once scheduled.
+    void scheduleAt(const std::string& id,
+                    const std::string& name,
+                    std::chrono::system_clock::time_point when,
+                    TaskCallback callback);
+
     void cancelTask(const std::string& id);
     [[nodiscard]] bool hasTask(const std::string& id) const;
     [[nodiscard]] std::vector<std::string> activeTaskIds() const;

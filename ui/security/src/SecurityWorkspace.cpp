@@ -16,6 +16,8 @@
 #include <QGroupBox>
 #include <QComboBox>
 #include <QTabWidget>
+#include <QIcon>
+#include <QStyle>
 
 namespace nexus::ui::security {
 
@@ -60,9 +62,9 @@ void SecurityWorkspace::buildUi() {
 
     auto* tabWidget = new QTabWidget(this);
 
-    tabWidget->addTab(buildSandboxEvaluatorTab(), tr("🛡️ Policy Evaluator"));
-    tabWidget->addTab(buildPermissionsMatrixTab(), tr("🔒 Scope Permissions Matrix"));
-    tabWidget->addTab(buildAuditLogTab(), tr("📜 Activity & Audit Log"));
+    tabWidget->addTab(buildSandboxEvaluatorTab(), QIcon::fromTheme("security-high", style()->standardIcon(QStyle::SP_VistaShield)), tr("Policy Evaluator"));
+    tabWidget->addTab(buildPermissionsMatrixTab(), QIcon::fromTheme("object-locked", style()->standardIcon(QStyle::SP_FileDialogDetailedView)), tr("Scope Permissions Matrix"));
+    tabWidget->addTab(buildAuditLogTab(), QIcon::fromTheme("utilities-system-monitor", style()->standardIcon(QStyle::SP_FileDialogListView)), tr("Activity & Audit Log"));
 
     mainLayout->addWidget(tabWidget, 1);
 
@@ -345,7 +347,7 @@ void SecurityWorkspace::refreshForbiddenRules() {
     }
 
     for (const auto& pat : patterns) {
-        rulesList_->addItem(QString::fromStdString("🚫 " + pat));
+        rulesList_->addItem(QString::fromStdString("[Blocked] " + pat));
     }
 }
 

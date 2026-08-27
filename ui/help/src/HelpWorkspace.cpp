@@ -8,6 +8,8 @@
 #include <QTreeWidget>
 #include <QTextBrowser>
 #include <QFrame>
+#include <QStyle>
+#include <QIcon>
 
 namespace nexus::ui::help {
 
@@ -40,17 +42,20 @@ void HelpWorkspace::buildUi() {
     topicsTree_ = new QTreeWidget(this);
     topicsTree_->setHeaderHidden(true);
 
-    auto* itemGettingStarted = new QTreeWidgetItem(topicsTree_, {tr("🚀 Getting Started")});
+    auto* itemGettingStarted = new QTreeWidgetItem(topicsTree_, {tr("Getting Started")});
+    itemGettingStarted->setIcon(0, QIcon::fromTheme("help-browser", style()->standardIcon(QStyle::SP_MessageBoxQuestion)));
     new QTreeWidgetItem(itemGettingStarted, {tr("Welcome to NexusAI")});
     new QTreeWidgetItem(itemGettingStarted, {tr("Configuring AI Providers")});
     new QTreeWidgetItem(itemGettingStarted, {tr("Workspace Overview")});
     itemGettingStarted->setExpanded(true);
 
-    auto* itemShortcuts = new QTreeWidgetItem(topicsTree_, {tr("⌨️ Keyboard Shortcuts")});
+    auto* itemShortcuts = new QTreeWidgetItem(topicsTree_, {tr("Keyboard Shortcuts")});
+    itemShortcuts->setIcon(0, QIcon::fromTheme("input-keyboard", style()->standardIcon(QStyle::SP_CommandLink)));
     new QTreeWidgetItem(itemShortcuts, {tr("Command Palette (Ctrl+Shift+P)")});
     new QTreeWidgetItem(itemShortcuts, {tr("Toggle Sidebar & Theme")});
 
-    auto* itemSecurity = new QTreeWidgetItem(topicsTree_, {tr("🔒 Security & Sandbox")});
+    auto* itemSecurity = new QTreeWidgetItem(topicsTree_, {tr("Security & Sandbox")});
+    itemSecurity->setIcon(0, QIcon::fromTheme("security-high", style()->standardIcon(QStyle::SP_VistaShield)));
     new QTreeWidgetItem(itemSecurity, {tr("Command Execution Risk Levels")});
     new QTreeWidgetItem(itemSecurity, {tr("Managing Forbidden Rules")});
 
@@ -58,7 +63,7 @@ void HelpWorkspace::buildUi() {
 
     docViewer_ = new QTextBrowser(this);
     docViewer_->setHtml(
-        "<h2>🚀 Welcome to NexusAI Production Desktop</h2>"
+        "<h2>Welcome to NexusAI Production Desktop</h2>"
         "<p>NexusAI is a high-performance cross-platform AI desktop application built natively in C++20 and Qt6.</p>"
         "<h3>Key Features & Capabilities:</h3>"
         "<ul>"

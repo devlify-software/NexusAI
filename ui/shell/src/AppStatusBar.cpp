@@ -14,7 +14,7 @@ AppStatusBar::AppStatusBar(QWidget* parent) : QStatusBar(parent) {
     activePermissionBadge_->setStyleSheet("padding: 2px 8px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; border-radius: 4px; font-weight: 600; font-size: 11px;");
     activePermissionBadge_->hide();
 
-    performanceModeBadge_ = new QLabel("⚡ Perf Mode", this);
+    performanceModeBadge_ = new QLabel("Perf Mode", this);
     performanceModeBadge_->setStyleSheet("padding: 2px 8px; background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; border-radius: 4px; font-weight: 600; font-size: 11px;");
     performanceModeBadge_->hide();
 
@@ -44,7 +44,7 @@ void AppStatusBar::setCommandCount(int count) {
 void AppStatusBar::setActivePermissionStatus(const QString& agentId, const QString& actionDetails, bool active) {
     if (active) {
         const QString name = agentId.isEmpty() ? "Agent" : agentId;
-        activePermissionBadge_->setText(QString("⚡ %1: %2").arg(name, actionDetails));
+        activePermissionBadge_->setText(QString("%1: %2").arg(name, actionDetails));
         activePermissionBadge_->show();
     } else {
         activePermissionBadge_->hide();

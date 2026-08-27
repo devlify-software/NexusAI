@@ -10,18 +10,28 @@
 #include "nexus/ui/widgets/PageHeaderWidget.hpp"
 
 #include "nexus/core/diagnostics/CrashHandler.hpp"
+#include "nexus/core/database/BackupManager.hpp"
+#include "nexus/core/database/DatabaseManager.hpp"
+#include <algorithm>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QFileDialog>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
+#include <QTableWidget>
+#include <QTableWidgetItem>
+#include <QAbstractItemView>
+#include <QUrl>
 #include <QVBoxLayout>
+#include <QDateTime>
 
 namespace nexus::ui::settings {
 
@@ -56,13 +66,15 @@ SettingsWorkspace::SettingsWorkspace(std::shared_ptr<core::theme::ThemeManager> 
                                      std::shared_ptr<core::notifications::NotificationCenter> notifications,
                                      std::shared_ptr<core::ai::AIEngine> aiEngine,
                                      std::shared_ptr<core::config::ConfigurationManager> config,
+                                     std::shared_ptr<core::database::BackupManager> backupManager,
                                      QWidget* parent)
     : QWidget(parent),
       theme_(std::move(theme)),
       localization_(std::move(localization)),
       notifications_(std::move(notifications)),
       aiEngine_(std::move(aiEngine)),
-      config_(std::move(config)) {
+      config_(std::move(config)),
+      backupManager_(std::move(backupManager)) {
     auto* outerLayout = new QVBoxLayout(this);
     outerLayout->setContentsMargins(0, 0, 0, 0);
 
@@ -93,6 +105,7 @@ SettingsWorkspace::SettingsWorkspace(std::shared_ptr<core::theme::ThemeManager> 
     systemGroup_ = buildSystemSection();
     profileGroup_ = buildProfileSection();
     diagnosticsGroup_ = buildDiagnosticsSection();
+    backupGroup_ = buildBackupSection();
 
     layout->addWidget(appearanceGroup_);
     layout->addWidget(aiProvidersGroup_);
@@ -101,6 +114,7 @@ SettingsWorkspace::SettingsWorkspace(std::shared_ptr<core::theme::ThemeManager> 
     layout->addWidget(systemGroup_);
     layout->addWidget(profileGroup_);
     layout->addWidget(diagnosticsGroup_);
+    layout->addWidget(backupGroup_);
     layout->addStretch(1);
 
     scrollArea->setWidget(content);
@@ -359,6 +373,144 @@ QGroupBox* SettingsWorkspace::buildDiagnosticsSection() {
     return group;
 }
 
+QGroupBox* SettingsWorkspace::buildBackupSection() {
+    auto* group = new QGroupBox(tr("Backup & Restore"), this);
+    auto* layout = new QVBoxLayout(group);
+
+    if (!backupManager_) {
+        auto* unavailable =
+            new QLabel(tr("Backups aren't available in this session."), group);
+        unavailable->setWordWrap(true);
+        layout->addWidget(unavailable);
+        return group;
+    }
+
+    auto* note = new QLabel(
+        tr("Automatic daily backups are kept locally on this device — nothing is uploaded "
+           "anywhere. You can also back up on demand or restore an earlier one below, the same "
+           "way you'd export/import a database in phpMyAdmin."),
+        group);
+    note->setWordWrap(true);
+    note->setStyleSheet("color: palette(mid); font-size: 11px;");
+    layout->addWidget(note);
+
+    backupTable_ = new QTableWidget(0, 2, group);
+    backupTable_->setHorizontalHeaderLabels({tr("Created"), tr("Size")});
+    backupTable_->horizontalHeader()->setStretchLastSection(true);
+    backupTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    backupTable_->setSelectionMode(QAbstractItemView::SingleSelection);
+    backupTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    backupTable_->verticalHeader()->setVisible(false);
+    layout->addWidget(backupTable_);
+
+    auto* buttonRow = new QHBoxLayout();
+
+    auto* backupNowButton = new QPushButton(tr("Back Up Now"), group);
+    buttonRow->addWidget(backupNowButton);
+    connect(backupNowButton, &QPushButton::clicked, this, [this]() {
+        try {
+            backupManager_->runBackupNow();
+            refreshBackupTable();
+            if (notifications_) {
+                notifications_->notify(core::notifications::NotificationLevel::Info,
+                                      tr("Backup Created").toStdString(),
+                                      tr("A new backup was saved to %1.")
+                                          .arg(QString::fromStdString(backupManager_->backupDirectory().string()))
+                                          .toStdString());
+            }
+        } catch (const std::exception& ex) {
+            QMessageBox::warning(this, tr("Backup Failed"), QString::fromStdString(ex.what()));
+        }
+    });
+
+    auto* restoreButton = new QPushButton(tr("Restore Selected…"), group);
+    buttonRow->addWidget(restoreButton);
+    connect(restoreButton, &QPushButton::clicked, this, [this]() {
+        if (!backupTable_) return;
+        const auto selected = backupTable_->selectionModel() ? backupTable_->selectionModel()->selectedRows()
+                                                              : QModelIndexList{};
+        if (selected.isEmpty()) {
+            QMessageBox::information(this, tr("No Backup Selected"),
+                                     tr("Select a backup from the list first."));
+            return;
+        }
+
+        const int row = selected.first().row();
+        auto* dateItem = backupTable_->item(row, 0);
+        if (!dateItem) return;
+        // Match by filename rather than trusting the row index still lines
+        // up with a fresh listBackups() call — a background automatic
+        // backup could have landed between populating this table and the
+        // click, shifting positions.
+        const QString targetFilename = dateItem->data(Qt::UserRole).toString();
+
+        const auto backups = backupManager_->listBackups();
+        auto it = std::find_if(backups.begin(), backups.end(), [&](const auto& b) {
+            return QString::fromStdString(b.path.filename().string()) == targetFilename;
+        });
+        if (it == backups.end()) {
+            QMessageBox::warning(this, tr("Backup Not Found"),
+                                 tr("That backup no longer exists — refreshing the list."));
+            refreshBackupTable();
+            return;
+        }
+        const auto& backup = *it;
+
+        const auto confirm = QMessageBox::warning(
+            this, tr("Restore This Backup?"),
+            tr("This replaces everything currently in the app — chats, reminders, remembered "
+               "facts, agent memory — with what's in this backup. A safety copy of the current "
+               "state is taken first, but you'll need to restart NexusAI afterward for the "
+               "restored data to actually load.\n\nContinue?"),
+            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+        if (confirm != QMessageBox::Yes) return;
+
+        try {
+            backupManager_->restoreFromBackup(backup);
+            refreshBackupTable();
+            QMessageBox::information(
+                this, tr("Restore Complete"),
+                tr("Restored. Please restart NexusAI now so the restored data takes effect."));
+        } catch (const std::exception& ex) {
+            QMessageBox::warning(this, tr("Restore Failed"), QString::fromStdString(ex.what()));
+        }
+    });
+
+    auto* openFolderButton = new QPushButton(tr("Open Backup Folder"), group);
+    buttonRow->addWidget(openFolderButton);
+    connect(openFolderButton, &QPushButton::clicked, this, [this]() {
+        QDesktopServices::openUrl(
+            QUrl::fromLocalFile(QString::fromStdString(backupManager_->backupDirectory().string())));
+    });
+
+    layout->addLayout(buttonRow);
+
+    refreshBackupTable();
+
+    return group;
+}
+
+void SettingsWorkspace::refreshBackupTable() {
+    if (!backupTable_ || !backupManager_) return;
+
+    const auto backups = backupManager_->listBackups();
+    backupTable_->setRowCount(static_cast<int>(backups.size()));
+
+    for (std::size_t i = 0; i < backups.size(); ++i) {
+        const auto& backup = backups[i];
+        const auto createdAt =
+            QDateTime::fromMSecsSinceEpoch(backup.createdAtEpochMs).toLocalTime();
+
+        auto* dateItem = new QTableWidgetItem(createdAt.toString("yyyy-MM-dd hh:mm:ss"));
+        dateItem->setData(Qt::UserRole, QString::fromStdString(backup.path.filename().string()));
+        backupTable_->setItem(static_cast<int>(i), 0, dateItem);
+
+        const double sizeMb = static_cast<double>(backup.sizeBytes) / (1024.0 * 1024.0);
+        auto* sizeItem = new QTableWidgetItem(QString::number(sizeMb, 'f', 2) + " MB");
+        backupTable_->setItem(static_cast<int>(i), 1, sizeItem);
+    }
+}
+
 QGroupBox* SettingsWorkspace::buildAiProvidersSection() {
     auto* group = new QGroupBox(tr("AI Model Providers & API Keys"), this);
     auto* layout = new QVBoxLayout(group);
@@ -438,7 +590,7 @@ void SettingsWorkspace::onSearchChanged(const QString& text) {
 void SettingsWorkspace::applyFilter(const QString& query) {
     const QString needle = query.trimmed().toLower();
     for (auto* group : {appearanceGroup_, aiProvidersGroup_, languageGroup_, notificationsGroup_, profileGroup_,
-                        diagnosticsGroup_}) {
+                        diagnosticsGroup_, backupGroup_}) {
         if (needle.isEmpty()) {
             group->setVisible(true);
             continue;

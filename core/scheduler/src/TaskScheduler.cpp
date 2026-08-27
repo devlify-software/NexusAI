@@ -27,6 +27,17 @@ void TaskScheduler::scheduleTask(const std::string& id,
     tasks_[id] = std::move(task);
 }
 
+void TaskScheduler::scheduleAt(const std::string& id,
+                               const std::string& name,
+                               std::chrono::system_clock::time_point when,
+                               TaskCallback callback) {
+    const auto now = std::chrono::system_clock::now();
+    const auto delay = when > now
+        ? std::chrono::duration_cast<std::chrono::milliseconds>(when - now)
+        : std::chrono::milliseconds(0);
+    scheduleTask(id, name, delay, /*recurring=*/false, std::move(callback));
+}
+
 void TaskScheduler::cancelTask(const std::string& id) {
     std::lock_guard<std::mutex> lock(mutex_);
     tasks_.erase(id);

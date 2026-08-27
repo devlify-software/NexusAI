@@ -35,6 +35,7 @@
 #include "nexus/core/diagnostics/UpdateManager.hpp"
 #include "nexus/core/voice/VoiceEngine.hpp"
 #include "nexus/core/ai/AgentMemoryStore.hpp"
+#include "nexus/core/database/BackupManager.hpp"
 #include "nexus/ui/widgets/FloatingVoiceWidget.hpp"
 
 #include <QApplication>
@@ -87,6 +88,7 @@ MainWindow::MainWindow(std::shared_ptr<core::config::ConfigurationManager> confi
                        std::shared_ptr<core::ai::AgentMemoryStore> memoryStore,
                        std::shared_ptr<core::security::PermissionManager> permissionManager,
                        std::shared_ptr<core::config::RenderingOptimizer> renderingOptimizer,
+                       std::shared_ptr<core::database::BackupManager> backupManager,
                        QWidget* parent)
     : QMainWindow(parent),
       config_(std::move(config)),
@@ -104,6 +106,7 @@ MainWindow::MainWindow(std::shared_ptr<core::config::ConfigurationManager> confi
       memoryStore_(std::move(memoryStore)),
       permissionManager_(std::move(permissionManager)),
       renderingOptimizer_(std::move(renderingOptimizer)),
+      backupManager_(std::move(backupManager)),
       windowStateStore_(std::make_unique<ui::shell::WindowStateStore>(config_)) {
     buildUi();
     registerShellCommands();
@@ -196,7 +199,8 @@ void MainWindow::buildUi() {
             pageWidget = new ui::shell::LogsPanel(config_, this);
         } else if (item.id == "settings") {
             auto* settingsPage =
-                new ui::settings::SettingsWorkspace(theme_, localization_, notifications_, aiEngine_, config_, this);
+                new ui::settings::SettingsWorkspace(theme_, localization_, notifications_, aiEngine_, config_,
+                                                    backupManager_, this);
             connect(settingsPage, &ui::settings::SettingsWorkspace::openProfilePanelRequested,
                    this, [this]() { panelManager_->togglePanel("profile"); });
             pageWidget = settingsPage;

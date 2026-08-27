@@ -2,10 +2,12 @@
 
 #include <QEvent>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QStyle>
 #include <QWindow>
 #include <QApplication>
 
@@ -96,8 +98,8 @@ HeaderBar::HeaderBar(QWidget* parent) : QFrame(parent) {
     layout->setContentsMargins(10, 2, 8, 2);
     layout->setSpacing(8);
 
-    logoIcon_ = new QLabel("❖", this);
-    logoIcon_->setStyleSheet("color: #00F0FF; font-size: 13px; font-weight: bold;");
+    logoIcon_ = new QLabel(this);
+    logoIcon_->setPixmap(style()->standardIcon(QStyle::SP_ComputerIcon).pixmap(16, 16));
 
     titleLabel_ = new QLabel("Nexus AI", this);
     titleLabel_->setObjectName("headerTitle");
@@ -110,17 +112,20 @@ HeaderBar::HeaderBar(QWidget* parent) : QFrame(parent) {
     searchField_->setAccessibleName("Open command palette");
     searchField_->installEventFilter(new SearchFieldClickFilter(this));
 
-    notificationsButton_ = new QPushButton("🔔", this);
+    notificationsButton_ = new QPushButton(this);
+    notificationsButton_->setIcon(QIcon::fromTheme("preferences-desktop-notification", style()->standardIcon(QStyle::SP_MessageBoxInformation)));
     notificationsButton_->setProperty("class", "headerActionBtn");
     notificationsButton_->setToolTip(tr("Notifications (Ctrl+Shift+N)"));
     notificationsButton_->setAccessibleName("Notifications");
 
-    settingsButton_ = new QPushButton("⚙", this);
+    settingsButton_ = new QPushButton(this);
+    settingsButton_->setIcon(QIcon::fromTheme("preferences-system", style()->standardIcon(QStyle::SP_FileDialogDetailedView)));
     settingsButton_->setProperty("class", "headerActionBtn");
     settingsButton_->setToolTip(tr("Settings"));
     settingsButton_->setAccessibleName("Settings");
 
-    profileButton_ = new QPushButton("👤", this);
+    profileButton_ = new QPushButton(this);
+    profileButton_->setIcon(QIcon::fromTheme("user-identity", style()->standardIcon(QStyle::SP_DialogApplyButton)));
     profileButton_->setProperty("class", "headerActionBtn");
     profileButton_->setToolTip(tr("User Profile"));
     profileButton_->setAccessibleName("Profile");
@@ -137,7 +142,8 @@ HeaderBar::HeaderBar(QWidget* parent) : QFrame(parent) {
     maximizeButton_->setToolTip(tr("Maximize / Restore"));
     maximizeButton_->setAccessibleName("Maximize");
 
-    closeButton_ = new QPushButton("✕", this);
+    closeButton_ = new QPushButton(this);
+    closeButton_->setIcon(style()->standardIcon(QStyle::SP_TitleBarCloseButton));
     closeButton_->setObjectName("closeBtn");
     closeButton_->setProperty("class", "windowControlBtn");
     closeButton_->setToolTip(tr("Close Window"));

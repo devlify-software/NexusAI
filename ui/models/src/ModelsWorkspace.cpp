@@ -116,7 +116,7 @@ void ModelsWorkspace::refreshModelList() {
         else if (name == "openai") hasKey = (std::getenv("OPENAI_API_KEY") != nullptr);
         else if (name == "ollama" || name == "mock") hasKey = true;
 
-        QTableWidgetItem* keyItem = new QTableWidgetItem(hasKey ? tr("● Configured / Ready") : tr("⚠️ Key Missing"));
+        QTableWidgetItem* keyItem = new QTableWidgetItem(hasKey ? tr("● Configured / Ready") : tr("Key Missing"));
         keyItem->setForeground(hasKey ? QBrush(QColor("#10b981")) : QBrush(QColor("#f59e0b")));
         modelsTable_->setItem(row, 3, keyItem);
 

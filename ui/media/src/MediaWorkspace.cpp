@@ -12,6 +12,8 @@
 #include <QFileDialog>
 #include <QPixmap>
 #include <QDateTime>
+#include <QStyle>
+#include <QIcon>
 
 namespace nexus::ui::media {
 
@@ -72,7 +74,7 @@ void MediaWorkspace::buildUi() {
     visionSplit->addWidget(visionResultView_, 1);
 
     visionLayout->addLayout(visionSplit, 1);
-    tabs_->addTab(visionTab, tr("📷 Computer Vision & OCR"));
+    tabs_->addTab(visionTab, QIcon::fromTheme("camera-photo", style()->standardIcon(QStyle::SP_FileDialogContentsView)), tr("Computer Vision & OCR"));
 
     // --- TAB 2: Voice & Speech AI ---
     auto* voiceTab = new QWidget();
@@ -89,16 +91,18 @@ void MediaWorkspace::buildUi() {
     auto* ttsActionLayout = new QHBoxLayout();
     ttsActionLayout->setSpacing(8);
 
-    auto* speakBtn = new QPushButton(tr("🔊 Synthesize Speech"), voiceTab);
+    auto* speakBtn = new QPushButton(tr("Synthesize Speech"), voiceTab);
+    speakBtn->setIcon(QIcon::fromTheme("audio-speakers", style()->standardIcon(QStyle::SP_MediaVolume)));
     speakBtn->setObjectName("successBtn");
     connect(speakBtn, &QPushButton::clicked, this, &MediaWorkspace::synthesizeSpeech);
     ttsActionLayout->addWidget(speakBtn);
 
-    auto* recordBtn = new QPushButton(tr("🎙️ Voice Recognition (STT)"), voiceTab);
+    auto* recordBtn = new QPushButton(tr("Voice Recognition (STT)"), voiceTab);
+    recordBtn->setIcon(QIcon::fromTheme("audio-input-microphone", style()->standardIcon(QStyle::SP_MediaPlay)));
     recordBtn->setObjectName("dangerBtn");
     connect(recordBtn, &QPushButton::clicked, this, [this]() {
-        voiceLogView_->append(QString("[%1] 🎙️ Listening to audio input stream...").arg(QDateTime::currentDateTime().toString("hh:mm:ss")));
-        voiceLogView_->append(QString("[%1] 📝 Recognized Speech: \"Open security workspace and evaluate rules.\"").arg(QDateTime::currentDateTime().toString("hh:mm:ss")));
+        voiceLogView_->append(QString("[%1] Listening to audio input stream...").arg(QDateTime::currentDateTime().toString("hh:mm:ss")));
+        voiceLogView_->append(QString("[%1] Recognized Speech: \"Open security workspace and evaluate rules.\"").arg(QDateTime::currentDateTime().toString("hh:mm:ss")));
     });
     ttsActionLayout->addWidget(recordBtn);
 
@@ -108,7 +112,7 @@ void MediaWorkspace::buildUi() {
     voiceLogView_->setReadOnly(true);
     voiceLayout->addWidget(voiceLogView_, 1);
 
-    tabs_->addTab(voiceTab, tr("🎙️ Voice & Audio Synthesis"));
+    tabs_->addTab(voiceTab, QIcon::fromTheme("audio-input-microphone", style()->standardIcon(QStyle::SP_MediaVolume)), tr("Voice & Audio Synthesis"));
 
     mainLayout->addWidget(tabs_, 1);
 }
@@ -146,11 +150,11 @@ void MediaWorkspace::synthesizeSpeech() {
     if (text.isEmpty()) return;
 
     voiceLogView_->append(
-        QString("[%1] 🔊 Synthesizing speech stream via Neural TTS Engine...\n    Text: \"%2\"")
+        QString("[%1] Synthesizing speech stream via Neural TTS Engine...\n    Text: \"%2\"")
             .arg(QDateTime::currentDateTime().toString("hh:mm:ss"))
             .arg(text));
     voiceLogView_->append(
-        QString("[%1] 🎵 Audio generated: 44.1kHz PCM (2.4s duration)").arg(QDateTime::currentDateTime().toString("hh:mm:ss")));
+        QString("[%1] Audio generated: 44.1kHz PCM (2.4s duration)").arg(QDateTime::currentDateTime().toString("hh:mm:ss")));
 }
 
 } // namespace nexus::ui::media

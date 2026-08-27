@@ -1,6 +1,7 @@
 #include "nexus/ui/chat/ChatWorkspace.hpp"
 
 #include "nexus/core/ai/AIEngine.hpp"
+#include "nexus/core/chat/ConversationStore.hpp"
 #include "nexus/core/chat/MarkdownUtils.hpp"
 #include "nexus/ui/widgets/ErrorDialog.hpp"
 
@@ -57,14 +58,34 @@ ChatWorkspace::ChatWorkspace(std::shared_ptr<core::chat::ConversationStore> stor
     conversationSearch_ = new QLineEdit(leftPane);
     conversationSearch_->setPlaceholderText(tr("Search conversations…"));
 
+    auto* btnLayout = new QHBoxLayout();
     auto* newButton = new QPushButton(tr("New Conversation"), leftPane);
     newButton->setObjectName("primaryBtn");
+
+    auto* clearAllBtn = new QPushButton(tr("Clear All"), leftPane);
+    clearAllBtn->setToolTip(tr("Delete all conversations"));
+    connect(clearAllBtn, &QPushButton::clicked, this, [this]() {
+        if (QMessageBox::question(this, tr("Clear All Conversations"),
+                                  tr("Are you sure you want to delete all conversations?"),
+                                  QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
+            for (const auto& conv : store_->listConversations()) {
+                store_->deleteConversation(conv.id);
+            }
+            currentConversationId_.clear();
+            refreshConversationList();
+            conversationTitleLabel_->setText(tr("No conversation selected"));
+            transcript_->clear();
+        }
+    });
+
+    btnLayout->addWidget(newButton, 2);
+    btnLayout->addWidget(clearAllBtn, 1);
 
     conversationList_ = new QListWidget(leftPane);
     conversationList_->setContextMenuPolicy(Qt::CustomContextMenu);
 
     leftLayout->addWidget(conversationSearch_);
-    leftLayout->addWidget(newButton);
+    leftLayout->addLayout(btnLayout);
     leftLayout->addWidget(conversationList_, 1);
 
     // --- Right: transcript + compose ---
@@ -143,6 +164,7 @@ ChatWorkspace::ChatWorkspace(std::shared_ptr<core::chat::ConversationStore> stor
     connect(conversationSearch_, &QLineEdit::textChanged, this, &ChatWorkspace::onSearchChanged);
     connect(sendButton_, &QPushButton::clicked, this, &ChatWorkspace::onSend);
     connect(regenerateButton_, &QPushButton::clicked, this, &ChatWorkspace::onRegenerate);
+    connect(stopButton_, &QPushButton::clicked, this, &ChatWorkspace::onStopGeneration);
     connect(copyCodeButton, &QPushButton::clicked, this, &ChatWorkspace::onCopyLastCodeBlock);
     connect(exportButton, &QPushButton::clicked, this, &ChatWorkspace::onExportConversation);
     connect(importButton, &QPushButton::clicked, this, &ChatWorkspace::onImportConversation);
@@ -210,6 +232,15 @@ void ChatWorkspace::onConversationContextMenu(const QPoint& pos) {
     } else if (chosen == pinAction) {
         store_->setPinned(id, !conversation->pinned);
     } else if (chosen == deleteAction) {
+        if (id == currentConversationId_ && stopButton_->isEnabled()) {
+            // A generation is in flight for this conversation (stop is
+            // enabled while generating) — deleting is still safe (the
+            // completion callback now catches ConversationNotFoundError),
+            // but bump the generation id too so we don't briefly show a
+            // "generating…" state for a conversation that no longer exists.
+            ++activeGenerationId_;
+            setGeneratingState(false);
+        }
         store_->deleteConversation(id);
         if (id == currentConversationId_) {
             currentConversationId_.clear();
@@ -237,7 +268,7 @@ void ChatWorkspace::onSearchChanged(const QString& text) {
             new QListWidgetItem(QString::fromStdString(conversation.title), conversationList_);
         item->setData(kConversationIdRole, QString::fromStdString(conversation.id));
         if (conversation.pinned) {
-            item->setText("📌 " + item->text());
+            item->setText("[Pinned] " + item->text());
         }
         if (conversation.id == currentConversationId_) {
             conversationList_->setCurrentItem(item);
@@ -272,7 +303,7 @@ std::string ChatWorkspace::composeFullMarkdown() const {
     std::ostringstream out;
     for (const auto& message : store_->messages(currentConversationId_)) {
         const bool isUser = (message.role == "user");
-        const std::string speaker = isUser ? "👤 You" : "⚡ NexusAI Assistant";
+        const std::string speaker = isUser ? "You" : "NexusAI Assistant";
         const std::string bg = isUser ? "rgba(0, 240, 255, 0.08)" : "#071325";
         const std::string border = isUser ? "rgba(0, 240, 255, 0.35)" : "#1B3B60";
         const std::string badgeBg = isUser ? "rgba(0, 240, 255, 0.2)" : "rgba(16, 185, 129, 0.2)";
@@ -289,7 +320,7 @@ std::string ChatWorkspace::composeFullMarkdown() const {
         if (!message.attachmentPaths.empty()) {
             out << "<div style='margin-top: 8px; font-size: 11px; color: #7DD3FC;'>";
             for (const auto& attachment : message.attachmentPaths) {
-                out << "📎 <code style='background-color: #0E1E36; padding: 2px 6px; border-radius: 4px; color: #00F0FF; font-family: Consolas, monospace;'>" << attachment << "</code> ";
+                out << "<code style='background-color: #0E1E36; padding: 2px 6px; border-radius: 4px; color: #00F0FF; font-family: Consolas, monospace;'>" << attachment << "</code> ";
             }
             out << "</div>";
         }
@@ -316,10 +347,15 @@ void ChatWorkspace::onSend() {
     pendingAttachments_.clear();
     refreshAttachmentChips();
     composeBox_->clear();
-
-    appendPlaceholderReply();
     refreshConversationList();
     refreshTranscript();
+
+    core::ai::CompletionRequest req;
+    req.prompt = text.toStdString();
+    if (modelComboBox_ && modelComboBox_->count() > 0) {
+        req.model = modelComboBox_->currentText().toStdString();
+    }
+    beginGeneration(currentConversationId_, req, /*replaceLast=*/false);
 }
 
 void ChatWorkspace::populateProviderAndModelSelectors() {
@@ -368,21 +404,53 @@ void ChatWorkspace::onModelChanged(int index) {
     (void)index;
 }
 
-void ChatWorkspace::appendPlaceholderReply() {
-    if (currentConversationId_.empty()) return;
-    auto msgs = store_->messages(currentConversationId_);
-    std::string lastPrompt = msgs.empty() ? "" : msgs.back().content;
+void ChatWorkspace::setGeneratingState(bool generating) {
+    sendButton_->setEnabled(!generating);
+    regenerateButton_->setEnabled(!generating);
+    stopButton_->setEnabled(generating);
+    stopButton_->setToolTip(generating
+        ? tr("Stop waiting for this reply. The request already sent to the "
+             "provider can't be cancelled mid-flight — this just discards "
+             "the result when it arrives.")
+        : tr("Nothing to stop — no active background model generation running."));
+}
 
-    core::ai::CompletionRequest req;
-    req.prompt = lastPrompt;
-    if (modelComboBox_ && modelComboBox_->count() > 0) {
-        req.model = modelComboBox_->currentText().toStdString();
-    }
+void ChatWorkspace::beginGeneration(const std::string& conversationId,
+                                     const core::ai::CompletionRequest& req, bool replaceLast) {
+    if (!aiEngine_) return;
 
-    auto resp = aiEngine_->generate(req);
-    std::string text = resp.success ? resp.content : ("*Error:* " + resp.errorMessage);
+    const int requestId = ++activeGenerationId_;
+    setGeneratingState(true);
 
-    store_->addMessage(currentConversationId_, "assistant", text);
+    aiEngine_->generateAsync(req, [this, conversationId, requestId, replaceLast](
+                                       const std::string& chunk, bool isFinished) {
+        if (!isFinished) return; // this provider's callback only fires once, at completion
+        // generateAsync's callback runs on a detached worker thread (see
+        // GeminiProvider::generateAsync et al.) — never touch Qt widgets
+        // or ConversationStore from here directly.
+        QMetaObject::invokeMethod(this, [this, conversationId, requestId, replaceLast, chunk]() {
+            if (requestId != activeGenerationId_) {
+                return; // Stop was pressed, or another send/regenerate superseded this one
+            }
+            setGeneratingState(false);
+            try {
+                if (replaceLast) {
+                    store_->replaceLastMessage(conversationId, "assistant", chunk);
+                } else {
+                    store_->addMessage(conversationId, "assistant", chunk);
+                }
+            } catch (const core::chat::ConversationNotFoundError&) {
+                // The conversation was deleted while this reply was in
+                // flight — nothing to attach the reply to. Drop it rather
+                // than let the exception escape into the Qt event loop.
+                return;
+            }
+            if (conversationId == currentConversationId_) {
+                refreshConversationList();
+                refreshTranscript();
+            }
+        }, Qt::QueuedConnection);
+    });
 }
 
 void ChatWorkspace::onRegenerate() {
@@ -401,12 +469,18 @@ void ChatWorkspace::onRegenerate() {
 
     core::ai::CompletionRequest req;
     req.prompt = lastPrompt;
+    if (modelComboBox_ && modelComboBox_->count() > 0) {
+        req.model = modelComboBox_->currentText().toStdString();
+    }
+    beginGeneration(currentConversationId_, req, /*replaceLast=*/true);
+}
 
-    auto resp = aiEngine_->generate(req);
-    std::string text = resp.success ? resp.content : ("*Error:* " + resp.errorMessage);
-
-    store_->replaceLastMessage(currentConversationId_, "assistant", text);
-    refreshTranscript();
+void ChatWorkspace::onStopGeneration() {
+    // No true cancellation available (see beginGeneration's comment) — bump
+    // the generation id so the in-flight callback's id check fails and its
+    // result is discarded when it eventually arrives.
+    ++activeGenerationId_;
+    setGeneratingState(false);
 }
 
 void ChatWorkspace::onCopyLastCodeBlock() {

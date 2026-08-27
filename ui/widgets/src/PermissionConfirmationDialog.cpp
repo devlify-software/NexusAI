@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QFrame>
+#include <QStyle>
 
 namespace nexus::ui::widgets {
 
@@ -36,8 +37,8 @@ void PermissionConfirmationDialog::buildUi(
     auto* headerLayout = new QHBoxLayout();
     headerLayout->setSpacing(10);
 
-    auto* iconLabel = new QLabel("🛡️", this);
-    iconLabel->setStyleSheet("font-size: 28px;");
+    auto* iconLabel = new QLabel(this);
+    iconLabel->setPixmap(style()->standardIcon(QStyle::SP_VistaShield).pixmap(28, 28));
     headerLayout->addWidget(iconLabel);
 
     auto* titleLabel = new QLabel(tr("Permission Required"), this);
@@ -75,7 +76,7 @@ void PermissionConfirmationDialog::buildUi(
     detailsLayout->addWidget(targetLabel);
 
     if (isVoiceTriggered) {
-        auto* voiceNotice = new QLabel(tr("🎙️ Spoken Command: Say 'Yes' to confirm or click an option below."), detailsFrame);
+        auto* voiceNotice = new QLabel(tr("Spoken Command: Say 'Yes' to confirm or click an option below."), detailsFrame);
         voiceNotice->setStyleSheet("color: #fbbf24; font-size: 12px; font-weight: 600; margin-top: 4px;");
         detailsLayout->addWidget(voiceNotice);
     }

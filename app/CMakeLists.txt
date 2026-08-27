@@ -48,6 +48,7 @@ target_link_libraries(NexusAI
         nexus_ui_explorer
         nexus_ui_help
         NexusAI::Scheduler
+        NexusAI::Reminders
         NexusAI::Plugins
         NexusAI::Security
         NexusAI::Automation

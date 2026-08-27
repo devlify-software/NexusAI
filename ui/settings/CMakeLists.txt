@@ -22,6 +22,7 @@ target_link_libraries(nexus_ui_settings
         NexusAI::Notifications
         NexusAI::Diagnostics
         NexusAI::UiWidgets
+        NexusAI::Database
     PRIVATE
         nexus_compiler_options
 )

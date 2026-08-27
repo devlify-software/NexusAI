@@ -9,6 +9,7 @@
 #include "nexus/core/commands/CommandRegistry.hpp"
 #include "nexus/core/config/ConfigurationManager.hpp"
 #include "nexus/core/database/DatabaseManager.hpp"
+#include "nexus/core/database/BackupManager.hpp"
 #include "nexus/core/di/ServiceContainer.hpp"
 #include "nexus/core/events/EventBus.hpp"
 #include "nexus/core/i18n/LocalizationManager.hpp"
@@ -19,6 +20,9 @@
 #include "nexus/core/network/HttpClientManager.hpp"
 #include "nexus/core/plugins/PluginManager.hpp"
 #include "nexus/core/profile/ProfileManager.hpp"
+#include "nexus/core/reminders/ReminderService.hpp"
+#include "nexus/core/reminders/ReminderStore.hpp"
+#include "nexus/core/reminders/MemoryFactStore.hpp"
 #include "nexus/core/scheduler/TaskScheduler.hpp"
 #include "nexus/core/security/SecurityPolicyManager.hpp"
 #include "nexus/core/security/PermissionManager.hpp"
@@ -57,10 +61,14 @@ private:
     std::shared_ptr<core::i18n::LocalizationManager> localization_;
     std::shared_ptr<core::profile::ProfileManager> profile_;
     std::shared_ptr<core::database::DatabaseManager> db_;
+    std::shared_ptr<core::database::BackupManager> backupManager_;
     std::shared_ptr<core::events::EventBus> eventBus_;
     std::shared_ptr<core::ai::AIEngine> aiEngine_;
     std::shared_ptr<core::chat::ConversationStore> chatStore_;
     std::shared_ptr<core::scheduler::TaskScheduler> scheduler_;
+    std::shared_ptr<core::reminders::ReminderStore> reminderStore_;
+    std::shared_ptr<core::reminders::MemoryFactStore> memoryFactStore_;
+    std::shared_ptr<core::reminders::ReminderService> reminderService_;
     std::shared_ptr<core::plugins::PluginManager> pluginManager_;
     std::shared_ptr<core::security::SecurityPolicyManager> security_;
     std::shared_ptr<core::security::PermissionManager> permissionManager_;

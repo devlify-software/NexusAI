@@ -5,10 +5,12 @@
 #include "nexus/ui/widgets/ErrorDialog.hpp"
 #include "nexus/ui/widgets/PermissionConfirmationDialog.hpp"
 #include "nexus/core/ai/AgentMemoryStore.hpp"
+#include "nexus/core/ai/AgentToolEngine.hpp"
 #include "nexus/core/voice/VoiceEngine.hpp"
 #include "nexus/core/security/PermissionManager.hpp"
 #include "nexus/core/config/RenderingOptimizer.hpp"
 
+#include <chrono>
 #include <iostream>
 
 #include "nexus/core/diagnostics/CrashHandler.hpp"
@@ -111,6 +113,19 @@ void Application::bootstrap() {
     db_->migrate(1);
     container_->registerSingleton<core::database::DatabaseManager>(db_);
 
+    // Keeps the last 14 daily snapshots under data/backups/. A failed
+    // backup (disk full, permissions, etc.) is logged, not fatal — it
+    // must never block startup.
+    backupManager_ = std::make_shared<core::database::BackupManager>(
+        db_, std::filesystem::path("data") / "backups", /*retainCount=*/14);
+    container_->registerSingleton<core::database::BackupManager>(backupManager_);
+    try {
+        backupManager_->runBackupNow();
+        logger_->info("Startup database backup completed");
+    } catch (const std::exception& ex) {
+        logger_->warn(std::string("Startup database backup failed: ") + ex.what());
+    }
+
     eventBus_ = std::make_shared<core::events::EventBus>();
     container_->registerSingleton<core::events::EventBus>(eventBus_);
 
@@ -122,6 +137,136 @@ void Application::bootstrap() {
 
     scheduler_ = std::make_shared<core::scheduler::TaskScheduler>();
     container_->registerSingleton<core::scheduler::TaskScheduler>(scheduler_);
+
+    // Automatic daily backup — entirely local/offline: it copies
+    // data/nexus.db to a timestamped file under data/backups/ on disk via
+    // SQLite's own backup API (see BackupManager::runBackupNow). Nothing
+    // here touches the network. Runs every 24h from app start (not
+    // wall-clock midnight) since the scheduler works in relative
+    // intervals; a missed run just happens the next time the app is open
+    // that long.
+    {
+        std::weak_ptr<core::database::BackupManager> weakBackupManager = backupManager_;
+        std::weak_ptr<core::logging::Logger> weakLogger = logger_;
+        scheduler_->scheduleTask(
+            "daily_database_backup", "Automatic Database Backup", std::chrono::hours(24),
+            /*recurring=*/true, [weakBackupManager, weakLogger]() {
+                auto backupManager = weakBackupManager.lock();
+                auto logger = weakLogger.lock();
+                if (!backupManager) return;
+                try {
+                    backupManager->runBackupNow();
+                    if (logger) logger->info("Automatic database backup completed");
+                } catch (const std::exception& ex) {
+                    if (logger) logger->warn(std::string("Automatic database backup failed: ") + ex.what());
+                }
+            });
+    }
+
+    // Date/time reminders ("remember this on <date/time>") and general
+    // non-dated "remember this" facts — both persisted to the same
+    // database as chat history so they survive a restart, and reminders
+    // are (re)scheduled against `scheduler_` below so they still fire.
+    reminderStore_ = std::make_shared<core::reminders::ReminderStore>(db_);
+    container_->registerSingleton<core::reminders::ReminderStore>(reminderStore_);
+
+    memoryFactStore_ = std::make_shared<core::reminders::MemoryFactStore>(db_);
+    container_->registerSingleton<core::reminders::MemoryFactStore>(memoryFactStore_);
+
+    reminderService_ = std::make_shared<core::reminders::ReminderService>(reminderStore_, scheduler_,
+                                                                          notifications_);
+    reminderService_->start();
+    container_->registerSingleton<core::reminders::ReminderService>(reminderService_);
+
+    // Let the AI actually act on "remind me on <date>" / "remember that
+    // <fact>" — these register into AIEngine's shared AgentToolEngine, so
+    // any provider driving a tool-call loop against aiEngine_ can invoke
+    // them. (AgentsWorkspace currently builds its own separate
+    // AgentToolEngine instance for autonomous agent runs — these three
+    // tools aren't registered there yet, only on aiEngine_->toolEngine().)
+    if (auto toolEngine = aiEngine_->toolEngine()) {
+        auto reminderServiceForTools = reminderService_;
+        core::ai::ToolDefinition setReminderTool;
+        setReminderTool.name = "set_reminder";
+        setReminderTool.description =
+            "Create a reminder that fires a notification at a specific date and time. Use this "
+            "whenever the user asks to be reminded, or asks you to remember something on/at a "
+            "specific date or time.";
+        setReminderTool.parameters = {
+            {"title", "string", "Short title for the reminder", true},
+            {"note", "string", "Additional detail/body for the reminder", false},
+            {"due_at_iso8601", "string",
+             "Absolute due date/time in ISO 8601 UTC, e.g. 2026-09-05T09:00:00Z", true},
+            {"recurrence", "string", "One of: none, daily, weekly, monthly. Defaults to none.", false},
+        };
+        setReminderTool.handler =
+            [reminderServiceForTools](const std::unordered_map<std::string, std::string>& args) -> std::string {
+            auto titleIt = args.find("title");
+            auto dueIt = args.find("due_at_iso8601");
+            if (titleIt == args.end() || dueIt == args.end()) {
+                return "Error: Missing 'title' or 'due_at_iso8601' argument";
+            }
+
+            const auto dueAtEpochMs = core::reminders::parseIso8601Utc(dueIt->second);
+            if (!dueAtEpochMs.has_value()) {
+                return "Error: Could not parse 'due_at_iso8601' — expected format like "
+                       "2026-09-05T09:00:00Z";
+            }
+
+            const std::string note = args.count("note") ? args.at("note") : "";
+            core::reminders::RecurrenceType recurrence = core::reminders::RecurrenceType::None;
+            if (args.count("recurrence")) {
+                recurrence = core::reminders::recurrenceFromString(args.at("recurrence"));
+            }
+
+            const std::string id =
+                reminderServiceForTools->addReminder(titleIt->second, note, *dueAtEpochMs, recurrence);
+            return "Reminder '" + titleIt->second + "' set for " + dueIt->second + " (id: " + id + ").";
+        };
+        toolEngine->registerTool(setReminderTool);
+
+        auto memoryFactStoreForTools = memoryFactStore_;
+        core::ai::ToolDefinition rememberFactTool;
+        rememberFactTool.name = "remember_fact";
+        rememberFactTool.description =
+            "Remember a fact the user asks you to keep in mind, filed under a short key, for facts "
+            "that aren't tied to a specific date/time (use set_reminder for those).";
+        rememberFactTool.parameters = {
+            {"key", "string", "Short label to file the fact under, e.g. 'favorite_editor'", true},
+            {"value", "string", "The fact to remember", true},
+        };
+        rememberFactTool.handler =
+            [memoryFactStoreForTools](const std::unordered_map<std::string, std::string>& args) -> std::string {
+            auto keyIt = args.find("key");
+            auto valueIt = args.find("value");
+            if (keyIt == args.end() || valueIt == args.end()) {
+                return "Error: Missing 'key' or 'value' argument";
+            }
+            memoryFactStoreForTools->remember(keyIt->second, valueIt->second);
+            return "Remembered '" + keyIt->second + "'.";
+        };
+        toolEngine->registerTool(rememberFactTool);
+
+        core::ai::ToolDefinition recallFactTool;
+        recallFactTool.name = "recall_fact";
+        recallFactTool.description = "Recall a fact previously stored with remember_fact, by its key.";
+        recallFactTool.parameters = {
+            {"key", "string", "The key the fact was remembered under", true},
+        };
+        recallFactTool.handler =
+            [memoryFactStoreForTools](const std::unordered_map<std::string, std::string>& args) -> std::string {
+            auto keyIt = args.find("key");
+            if (keyIt == args.end()) {
+                return "Error: Missing 'key' argument";
+            }
+            const auto value = memoryFactStoreForTools->recall(keyIt->second);
+            if (!value.has_value()) {
+                return "No fact remembered under '" + keyIt->second + "'.";
+            }
+            return *value;
+        };
+        toolEngine->registerTool(recallFactTool);
+    }
 
     pluginManager_ = std::make_shared<core::plugins::PluginManager>();
     
@@ -185,7 +330,7 @@ void Application::bootstrap() {
                                               localization_, profile_, chatStore_, aiEngine_,
                                               pluginManager_, security_, workflowEngine_,
                                               voiceEngine, memoryStore, permissionManager_,
-                                              renderingOptimizer_);
+                                              renderingOptimizer_, backupManager_);
     logger_->info("Main window constructed");
 }
 

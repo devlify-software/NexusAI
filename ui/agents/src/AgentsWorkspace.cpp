@@ -29,7 +29,15 @@ AgentsWorkspace::AgentsWorkspace(std::shared_ptr<core::ai::AIEngine> aiEngine,
     : QWidget(parent),
       aiEngine_(std::move(aiEngine)),
       memoryStore_(std::move(memoryStore)),
-      toolEngine_(std::make_shared<core::ai::AgentToolEngine>()) {
+      // Reuse AIEngine's shared tool registry rather than building a
+      // separate one — otherwise tools registered elsewhere against
+      // aiEngine_->toolEngine() (e.g. set_reminder/remember_fact in
+      // Application::bootstrap) would silently never reach the agents
+      // this workspace actually runs. Only falls back to a fresh, empty
+      // engine when constructed without an AIEngine at all (e.g. in a
+      // test harness).
+      toolEngine_(aiEngine_ && aiEngine_->toolEngine() ? aiEngine_->toolEngine()
+                                                       : std::make_shared<core::ai::AgentToolEngine>()) {
     executor_ = std::make_unique<core::ai::AgentExecutor>(aiEngine_, toolEngine_, memoryStore_, nullptr);
     buildUi();
     refreshAgentsAndTools();
@@ -168,8 +176,8 @@ void AgentsWorkspace::runAgentTask() {
     reasoningTraceEdit_->clear();
 
     const QString timeStr = QDateTime::currentDateTime().toString("hh:mm:ss");
-    reasoningTraceEdit_->append(QString("[%1] 🚀 DISPATCHING MULTI-STEP AGENT: %2").arg(timeStr).arg(agentId));
-    reasoningTraceEdit_->append(QString("[%1] 🎯 Goal: \"%2\"\n").arg(timeStr).arg(prompt));
+    reasoningTraceEdit_->append(QString("[%1] DISPATCHING MULTI-STEP AGENT: %2").arg(timeStr).arg(agentId));
+    reasoningTraceEdit_->append(QString("[%1] Goal: \"%2\"\n").arg(timeStr).arg(prompt));
 
     if (executor_) {
         auto task = executor_->executeTask(
@@ -183,11 +191,11 @@ void AgentsWorkspace::runAgentTask() {
 
                 reasoningTraceEdit_->append(QString::fromStdString(currentReasoning));
                 if (!step.output.empty()) {
-                    reasoningTraceEdit_->append(QString("📤 Step Output:\n%1\n").arg(QString::fromStdString(step.output)));
+                    reasoningTraceEdit_->append(QString("Step Output:\n%1\n").arg(QString::fromStdString(step.output)));
                 }
             });
 
-        reasoningTraceEdit_->append(QString("✅ Execution Completed with Status: %1").arg(QString::fromStdString(task.status)));
+        reasoningTraceEdit_->append(QString("Execution Completed with Status: %1").arg(QString::fromStdString(task.status)));
     }
 
     refreshAgentMemories();

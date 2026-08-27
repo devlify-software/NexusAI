@@ -3,6 +3,8 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPropertyAnimation>
+#include <QSize>
+#include <QStyle>
 #include <QVBoxLayout>
 
 namespace nexus::ui::shell {
@@ -24,6 +26,7 @@ Sidebar::Sidebar(QWidget* parent) : QWidget(parent) {
     listWidget_->setFocusPolicy(Qt::StrongFocus);
     listWidget_->setAccessibleName("Navigation");
     listWidget_->setAccessibleDescription("List of application sections");
+    listWidget_->setIconSize(QSize(18, 18));
 
     layout->addWidget(filterBox_);
     layout->addWidget(listWidget_, 1);
@@ -52,8 +55,10 @@ void Sidebar::rebuildList(const QString& filter) {
         if (!needle.isEmpty() && !label.toLower().contains(needle)) {
             continue;
         }
-        auto* listItem = new QListWidgetItem(label, listWidget_);
+        const QIcon icon = style()->standardIcon(item.icon);
+        auto* listItem = new QListWidgetItem(icon, label, listWidget_);
         listItem->setData(Qt::UserRole, QString::fromStdString(item.id));
+        listItem->setToolTip(label); // needed once collapsed, when only the icon is visible
     }
 }
 

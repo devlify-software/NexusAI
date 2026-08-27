@@ -66,6 +66,22 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         return static_cast<int>(std::lround(basePx * scale));
     };
 
+    // Converts a "#RRGGBB" token into "r, g, b" for use inside rgba(...).
+    // Added so accent-tinted translucent surfaces (quick-launch tile,
+    // table row selection) follow whichever theme is active instead of a
+    // literal cyan value baked in regardless of theme.
+    const auto rgbTriplet = [](const std::string& hex) {
+        if (hex.size() != 7 || hex[0] != '#') {
+            return QString("0, 0, 0");
+        }
+        bool ok = false;
+        const int r = QString::fromStdString(hex.substr(1, 2)).toInt(&ok, 16);
+        const int g = QString::fromStdString(hex.substr(3, 2)).toInt(&ok, 16);
+        const int b = QString::fromStdString(hex.substr(5, 2)).toInt(&ok, 16);
+        return QString("%1, %2, %3").arg(r).arg(g).arg(b);
+    };
+    const QString accentRgb = rgbTriplet(c.accent);
+
     return QString(R"(
         QMainWindow, QWidget#centralArea {
             background-color: %1;
@@ -110,7 +126,7 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         }
         QListWidget#sidebar::item:selected {
             background-color: %5;
-            color: #040914;
+            color: %17;
             font-weight: 700;
         }
         QListWidget#sidebar::item:hover:!selected {
@@ -153,56 +169,56 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         QPushButton:hover {
             background-color: %5;
             border-color: %5;
-            color: #040914;
+            color: %17;
         }
         QPushButton:pressed {
             background-color: %5;
-            color: #040914;
+            color: %17;
         }
         QPushButton#primaryBtn {
             background-color: %5;
             border: 1px solid %5;
-            color: #040914;
+            color: %17;
             font-weight: 700;
         }
         QPushButton#primaryBtn:hover {
-            background-color: #38BDF8;
-            border-color: #38BDF8;
+            background-color: %18;
+            border-color: %18;
         }
         QPushButton#dangerBtn {
-            background-color: #ef4444;
-            border: 1px solid #dc2626;
-            color: #FFFFFF;
+            background-color: %19;
+            border: 1px solid %19;
+            color: %17;
             font-weight: 600;
         }
         QPushButton#dangerBtn:hover {
-            background-color: #dc2626;
+            background-color: %19;
         }
         QPushButton#successBtn {
-            background-color: #10b981;
-            border: 1px solid #059669;
-            color: #FFFFFF;
+            background-color: %20;
+            border: 1px solid %20;
+            color: %17;
             font-weight: 600;
         }
         QPushButton#successBtn:hover {
-            background-color: #059669;
+            background-color: %20;
         }
 
         /* Quick Launch Tile Styling */
         QPushButton#quickLaunchPrimaryTile {
-            background-color: rgba(0, 240, 255, 0.08);
-            border: 1px solid rgba(0, 240, 255, 0.35);
+            background-color: rgba(%21, 0.08);
+            border: 1px solid rgba(%21, 0.35);
             border-radius: 12px;
             padding: 14px;
-            color: #E0F7FC;
+            color: %6;
             font-weight: 600;
             font-size: 13px;
             text-align: left;
         }
         QPushButton#quickLaunchPrimaryTile:hover {
-            background-color: rgba(0, 240, 255, 0.2);
-            border-color: #00F0FF;
-            color: #FFFFFF;
+            background-color: rgba(%21, 0.2);
+            border-color: %5;
+            color: %6;
         }
         QPushButton#quickLaunchSecondaryTile {
             background-color: %2;
@@ -217,7 +233,7 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         QPushButton#quickLaunchSecondaryTile:hover {
             background-color: %3;
             border-color: %5;
-            color: #00F0FF;
+            color: %5;
         }
 
         /* Tabs & Panels */
@@ -240,7 +256,7 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         }
         QTabBar::tab:selected {
             background-color: %5;
-            color: #040914;
+            color: %17;
             border-color: %5;
         }
         QTabBar::tab:hover:!selected {
@@ -274,7 +290,7 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
             border-bottom: 1px solid %4;
         }
         QTableWidget::item:selected, QTreeView::item:selected, QTreeWidget::item:selected {
-            background-color: rgba(0, 240, 255, 0.15);
+            background-color: rgba(%21, 0.15);
             color: %6;
         }
 
@@ -430,7 +446,12 @@ QString ThemeManager::buildStylesheet(const ColorTokens& c, const MetricTokens& 
         .arg(scaled(15))                                 // %13
         .arg(scaled(12))                                 // %14
         .arg(scaled(22))                                 // %15
-        .arg(scaled(11));                                // %16
+        .arg(scaled(11))                                 // %16
+        .arg(QString::fromStdString(c.textOnAccent))    // %17
+        .arg(QString::fromStdString(c.accentHover))     // %18
+        .arg(QString::fromStdString(c.error))           // %19
+        .arg(QString::fromStdString(c.success))         // %20
+        .arg(accentRgb);                                 // %21
 }
 
 } // namespace nexus::core::theme

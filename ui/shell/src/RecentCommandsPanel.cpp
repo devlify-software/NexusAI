@@ -2,6 +2,8 @@
 
 #include <QListWidget>
 #include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QPushButton>
 
 namespace nexus::ui::shell {
 
@@ -9,10 +11,26 @@ RecentCommandsPanel::RecentCommandsPanel(std::shared_ptr<core::commands::Command
                                          QWidget* parent)
     : QWidget(parent), commands_(std::move(commands)) {
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(8, 8, 8, 8);
+    layout->setContentsMargins(4, 4, 4, 4);
+    layout->setSpacing(6);
+
+    auto* topRow = new QHBoxLayout();
+    auto* clearBtn = new QPushButton(tr("Clear History"), this);
+    clearBtn->setToolTip(tr("Clear recent command activity execution log"));
+    clearBtn->setStyleSheet("padding: 3px 8px; font-size: 11px;");
+    connect(clearBtn, &QPushButton::clicked, this, [this]() {
+        if (commands_) {
+            commands_->clearHistory();
+            refresh();
+        }
+    });
+    topRow->addStretch(1);
+    topRow->addWidget(clearBtn);
 
     listWidget_ = new QListWidget(this);
-    layout->addWidget(listWidget_);
+
+    layout->addLayout(topRow);
+    layout->addWidget(listWidget_, 1);
 
     connect(listWidget_, &QListWidget::itemDoubleClicked, this,
            &RecentCommandsPanel::onItemDoubleClicked);

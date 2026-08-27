@@ -42,6 +42,15 @@ struct ColorTokens {
     std::string success;
     std::string warning;
     std::string error;
+    /// Text/foreground color to use on top of a solid `accent`-colored
+    /// surface (selected sidebar item, primary button, selected tab).
+    /// Previously this was hardcoded to `#040914` directly in the
+    /// stylesheet, which only happened to work because every existing
+    /// theme's accent is light/bright enough for dark text — a future
+    /// theme with a darker accent would silently produce unreadable
+    /// dark-on-dark text. Each theme now states its own correct contrast
+    /// choice explicitly.
+    std::string textOnAccent;
 };
 
 /// Spacing/radius scale shared by all themes (a design system keeps these
@@ -74,6 +83,7 @@ struct MetricTokens {
         .success = "#10B981",
         .warning = "#F59E0B",
         .error = "#EF4444",
+        .textOnAccent = "#040914", // dark navy reads fine on the bright cyan accent
     };
 }
 
@@ -90,6 +100,11 @@ struct MetricTokens {
         .success = "#2e8b52",
         .warning = "#b9791f",
         .error = "#c23b31",
+        // Measured contrast against this theme's accent (#3468d4):
+        // white ≈5.15:1 (passes AA), dark navy ≈3.96:1 (fails AA for
+        // normal text) — white is the correct choice here, not the dark
+        // text that happens to work on the other two themes.
+        .textOnAccent = "#ffffff",
     };
 }
 
@@ -113,6 +128,7 @@ struct MetricTokens {
         .success = "#4ea8ff",  // blue rather than green
         .warning = "#ffd60a",  // bright yellow
         .error = "#ff6b35",    // orange rather than pure red
+        .textOnAccent = "#000000", // max contrast against the bright yellow accent
     };
 }
 

@@ -4,6 +4,7 @@
 
 #include <memory>
 
+#include "nexus/core/ai/AIEngine.hpp"
 #include "nexus/core/chat/ConversationStore.hpp"
 
 QT_BEGIN_NAMESPACE
@@ -17,10 +18,6 @@ class QLabel;
 class QPushButton;
 QT_END_NAMESPACE
 
-namespace nexus::core::ai {
-class AIEngine;
-}
-
 namespace nexus::ui::chat {
 
 /// The "AI Chat" workspace. Fully functional against an in-memory
@@ -28,12 +25,19 @@ namespace nexus::ui::chat {
 /// send messages, drag-and-drop file attachments, export/import
 /// conversations as JSON, and "regenerate" the last reply.
 ///
-/// There is no AI engine behind this yet — sending a message appends a
-/// clearly-labeled placeholder reply rather than pretending to be a real
-/// model. Markdown rendering uses Qt's built-in QTextBrowser Markdown
-/// support; there is no per-language syntax highlighter in this slice
-/// (fenced code blocks render as monospace text, which Qt's Markdown
-/// support already does on its own).
+/// Sends go through AIEngine::generateAsync (a detached worker thread per
+/// provider, since IAIProvider::generate() itself shells out to `curl`
+/// via a blocking popen()). The completion callback runs on that worker
+/// thread, so it's marshaled back onto the UI thread via
+/// QMetaObject::invokeMethod before touching ConversationStore or any
+/// widget. A generation id guards against a stale reply landing after
+/// Stop was pressed or after the user switched conversations — the
+/// underlying curl subprocess can't actually be killed with the current
+/// provider API, so "Stop" means "ignore the result when it arrives," not
+/// "cancel the in-flight request." Markdown rendering uses Qt's built-in
+/// QTextBrowser Markdown support; there is no per-language syntax
+/// highlighter in this slice (fenced code blocks render as monospace
+/// text, which Qt's Markdown support already does on its own).
 class ChatWorkspace final : public QWidget {
     Q_OBJECT
 
@@ -54,6 +58,7 @@ private slots:
     void onImportConversation();
     void onProviderChanged(int index);
     void onModelChanged(int index);
+    void onStopGeneration();
 
 protected:
     void dragEnterEvent(QDragEnterEvent* event) override;
@@ -65,13 +70,23 @@ private:
     void populateProviderAndModelSelectors();
     void selectConversation(const std::string& id);
     [[nodiscard]] std::string composeFullMarkdown() const;
-    void appendPlaceholderReply();
+    /// Kicks off an async completion for `conversationId` and, on
+    /// completion, either appends a new assistant message or replaces the
+    /// last one (for Regenerate) — routed back to the UI thread and
+    /// dropped if `requestId` no longer matches `activeGenerationId_`.
+    void beginGeneration(const std::string& conversationId, const core::ai::CompletionRequest& req,
+                          bool replaceLast);
+    void setGeneratingState(bool generating);
     void refreshAttachmentChips();
 
     std::shared_ptr<core::chat::ConversationStore> store_;
     std::shared_ptr<core::ai::AIEngine> aiEngine_;
     std::string currentConversationId_;
     std::vector<std::string> pendingAttachments_;
+    /// Incremented on every send/regenerate/stop; a completion callback
+    /// whose captured id no longer matches this is a stale or
+    /// user-cancelled reply and is discarded rather than applied.
+    int activeGenerationId_ = 0;
 
     QListWidget* conversationList_ = nullptr;
     QLineEdit* conversationSearch_ = nullptr;

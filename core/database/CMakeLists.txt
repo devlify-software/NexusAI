@@ -1,5 +1,6 @@
 add_library(nexus_database STATIC
     src/DatabaseManager.cpp
+    src/BackupManager.cpp
 )
 
 add_library(NexusAI::Database ALIAS nexus_database)
